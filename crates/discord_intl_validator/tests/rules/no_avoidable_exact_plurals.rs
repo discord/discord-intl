@@ -228,3 +228,22 @@ mod locale_specific {
         assert_eq!(diagnostics.len(), 0);
     }
 }
+
+#[test]
+fn nested_plurals_are_visited_once() {
+    let depth = 24;
+    let input = format!(
+        "{}item{}",
+        "{count, plural, =1 {1 item ".repeat(depth),
+        "} other {# items}}".repeat(depth)
+    );
+    let start = std::time::Instant::now();
+    let diagnostics = validate(&input, "en-US");
+    assert_eq!(diagnostics.len(), depth);
+    let spans = diagnostics
+        .iter()
+        .map(|d| d.span)
+        .collect::<std::collections::HashSet<_>>();
+    assert_eq!(spans.len(), depth);
+    assert!(start.elapsed() < std::time::Duration::from_secs(2));
+}

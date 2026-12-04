@@ -127,8 +127,6 @@ impl Visit for NoAvoidableExactPlurals {
         }
 
         for arm in node.arms().children() {
-            arm.visit_children_with(self);
-
             let mut scan = PluralArmLiteralScan::default();
             arm.visit_with(&mut scan);
             let Some(selector) = scan.selector_value else {

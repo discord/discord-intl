@@ -618,7 +618,7 @@ fn create_lines(text: &str) -> VecDeque<Line> {
                         leading_spaces += 1
                     }
                 }
-                b'\n' => {
+                b'\r' | b'\n' => {
                     newline_index = Some(index);
                     break;
                 }
@@ -641,7 +641,12 @@ fn create_lines(text: &str) -> VecDeque<Line> {
             ending_icu_brace_balance: icu_brace_balance,
         });
 
-        offset += line_length + 1;
+        let ending_length = if line_bytes.get(line_length..line_length + 2) == Some(b"\r\n") {
+            2
+        } else {
+            1
+        };
+        offset += line_length + ending_length;
     }
 
     // If the last line ended with a newline character, then there is one last

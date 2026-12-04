@@ -173,15 +173,19 @@ pub struct MessageDefinitionsExtractor {
 
 impl MessageDefinitionsExtractor {
     fn new(source_file_path: &str, source_map: Lrc<SourceMap>) -> Self {
+        let mut root_meta = SourceFileMeta::new(source_file_path);
+        if !source_file_path.is_empty() {
+            root_meta = root_meta.with_resolved_source_file_path(
+                std::path::absolute(source_file_path)
+                    .expect("source path requires a working directory"),
+            );
+        }
         MessageDefinitionsExtractor {
             file_key: key_symbol(source_file_path),
             define_messages_id: None,
             message_definitions: vec![],
             failed_definitions: vec![],
-            root_meta: SourceFileMeta::new(source_file_path).with_resolved_source_file_path(
-                std::path::absolute(source_file_path)
-                    .expect("source path requires a working directory"),
-            ),
+            root_meta,
             source_map,
             diagnostics: RefCell::new(Vec::new()),
             found_definitions: false,
@@ -622,6 +626,15 @@ mod tests {
         )
         .expect("successful parse of message definitions");
         extract_message_definitions("testing.js", map, module)
+    }
+
+    #[test]
+    fn empty_source_path_remains_unresolved() {
+        let (map, module) = parse_message_definitions_file("", "const value = 1;")
+            .expect("empty source paths can be parsed");
+        let extracted = extract_message_definitions("", map, module);
+        assert!(extracted.root_meta.source_file_path.as_os_str().is_empty());
+        assert!(extracted.root_meta.resolved_source_file_path.is_none());
     }
 
     #[test]

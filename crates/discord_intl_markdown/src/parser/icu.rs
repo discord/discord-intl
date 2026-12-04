@@ -15,6 +15,15 @@ pub(super) fn parse_icu(p: &mut ICUMarkdownParser) -> Option<()> {
         _ => return None,
     };
 
+    let failure_key = p.lexer.checkpoint();
+    if p.failed_icu.contains(&failure_key) {
+        p.bump();
+        return None;
+    }
+    #[cfg(test)]
+    {
+        p.icu_parse_attempts += 1;
+    }
     let checkpoint = p.checkpoint();
     let icu_mark = p.mark();
     let lex_context = LexContext::Icu { is_unsafe };
@@ -30,6 +39,7 @@ pub(super) fn parse_icu(p: &mut ICUMarkdownParser) -> Option<()> {
             icu_mark.complete(p, SyntaxKind::ICU)
         })
         .or_else(|| {
+            p.failed_icu.insert(failure_key);
             p.rewind(checkpoint);
             // We need to bump past the LCURLY again, otherwise the parser will get stuck looping
             // over this same token again and again. We can't take a checkpoint _after_ the LCURLY
@@ -193,4 +203,40 @@ pub(super) fn parse_icu_pound(p: &mut ICUMarkdownParser) -> Option<()> {
     let mark = p.mark();
     p.bump();
     mark.complete(p, SyntaxKind::ICU_POUND)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use discord_intl_markdown_syntax::SourceText;
+
+    #[test]
+    fn nested_recovery_does_not_reenter_failed_icu() {
+        for depth in [20, 24, 48] {
+            let opening = "{v0, select, other {".repeat(depth);
+            let closing = "}}".repeat(depth);
+            for suffix in [
+                String::new(),
+                format!("\\` `{closing}`"),
+                format!("[a](https://x.com/\\){closing})"),
+                format!("[a](https://x.com \"x\\){closing}\")"),
+            ] {
+                let input = format!("{opening}{suffix}");
+                for blocks in [false, true] {
+                    let start = std::time::Instant::now();
+                    let mut parser =
+                        ICUMarkdownParser::new(SourceText::from(input.as_str()), blocks);
+                    parser.parse();
+                    assert!(parser.failed_icu.len() >= depth, "{input:?}");
+                    assert!(
+                        parser.icu_parse_attempts <= depth * 4,
+                        "{} attempts at depth {depth}",
+                        parser.icu_parse_attempts
+                    );
+                    assert!(start.elapsed() < std::time::Duration::from_secs(2));
+                    parser.finish();
+                }
+            }
+        }
+    }
 }

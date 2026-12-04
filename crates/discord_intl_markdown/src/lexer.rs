@@ -11,7 +11,7 @@ use super::block_parser::BlockBound;
 
 /// A dedicated struct for storing ephemeral state that influences the lexer's
 /// decision-making.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub(super) struct LexerState {
     pub indent_depth: u32,
     /// Index into the block_bounds Vec indicating how far the lexer has
@@ -32,7 +32,7 @@ impl LexerState {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub(super) struct LexerCheckpoint {
     position: usize,
     last_position: usize,
@@ -1058,7 +1058,7 @@ impl Lexer {
     /// character matches the provided char. Returns true if the character
     /// matched and the lexer advanced, otherwise returns false.
     fn advance_if(&mut self, byte: u8) -> bool {
-        if self.current() == byte {
+        if !self.is_eof() && self.current() == byte {
             self.advance();
             true
         } else {

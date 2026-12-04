@@ -86,6 +86,11 @@ pub struct ICUMarkdownParser {
     /// entire block is treated as a single segment of inline content.
     include_blocks: bool,
     previous_token: Option<SyntaxToken>,
+    // Recovery rewinds syntax events, but failed parses remain failed for the
+    // same lexer state. Keep this cache outside checkpoints to avoid re-entry.
+    failed_icu: std::collections::HashSet<LexerCheckpoint>,
+    #[cfg(test)]
+    icu_parse_attempts: usize,
 }
 
 impl ICUMarkdownParser {
@@ -104,6 +109,9 @@ impl ICUMarkdownParser {
             state: ParserState::default(),
             include_blocks,
             previous_token: None,
+            failed_icu: Default::default(),
+            #[cfg(test)]
+            icu_parse_attempts: 0,
         }
     }
 

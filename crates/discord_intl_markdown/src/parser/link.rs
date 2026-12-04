@@ -270,7 +270,9 @@ fn parse_link_title(p: &mut ICUMarkdownParser) -> Option<()> {
 
     let content_start = p.mark();
 
-    while p.current() != end_quote_kind && p.current() != SyntaxKind::BLOCK_END {
+    while !matches!(p.current(), SyntaxKind::EOF | SyntaxKind::BLOCK_END)
+        && p.current() != end_quote_kind
+    {
         p.bump();
     }
 
