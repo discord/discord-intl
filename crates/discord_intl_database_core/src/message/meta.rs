@@ -1,6 +1,5 @@
-use path_absolutize::Absolutize;
 use serde::{Deserialize, Serialize, Serializer};
-use std::path::PathBuf;
+use std::path::{Component, PathBuf};
 
 /// Meta information about how a _set_ of messages should be handled and processed. SourceFileMeta
 /// has the same attributes as [MessageMeta], and acts as the source of default values for it, but
@@ -28,9 +27,11 @@ pub struct SourceFileMeta {
     /// file should be found.
     #[serde(getter = "Self::get_translations_path")]
     pub translations_path: PathBuf,
-    /// The absolute path to the source file where this meta originated, acting as the base file
-    /// for all messages contained in the set.
+    /// The original source-file path retained for display and serialization.
     pub source_file_path: PathBuf,
+    /// Explicit I/O-boundary resolution, kept separate from the original displayed path.
+    #[serde(skip)]
+    pub resolved_source_file_path: Option<PathBuf>,
     /// Additional user-land information to apply to all messages in the source file. This list has
     /// no effect on the behavior of a message and is purely for other tools to consume.
     /// Tags defined on the source file are inherited by all messages in that file, even if the
@@ -54,6 +55,7 @@ impl SourceFileMeta {
             translate: true,
             translations_path: "./messages".into(),
             source_file_path: source_file_path.into(),
+            resolved_source_file_path: None,
             description: None,
             tags: None,
         }
@@ -73,8 +75,15 @@ impl SourceFileMeta {
     }
     pub fn with_source_file_path(mut self, source_file_path: &str) -> Self {
         self.source_file_path = PathBuf::from(source_file_path);
+        self.resolved_source_file_path = None;
         self
     }
+    pub fn with_resolved_source_file_path(mut self, path: PathBuf) -> Self {
+        assert!(path.is_absolute(), "resolved source paths must be absolute");
+        self.resolved_source_file_path = Some(path);
+        self
+    }
+
     pub fn with_description(mut self, description: &str) -> Self {
         self.description = Some(String::from(description));
         self
@@ -84,29 +93,36 @@ impl SourceFileMeta {
         self
     }
 
-    /// Return an absolute, canonicalized path to the directory where translations for messages
-    /// defined in this source file should live.
-    ///
-    /// ## Panic
-    /// The `absolutize` method may panic if there is no current working directory in the process,
-    /// but this is  exceptionally rare and consequential if true, and working with a Result type
-    /// here is not  worth the edge case coverage. Instead, this method asserts that a working
-    /// directory is present through `get_cwd!` (the same method used internally by `absolutize`),
-    /// ensuring that the process will panic and not return unexpected results.
+    /// Lexically resolve translations against an absolute source-file path.
+    /// I/O callers must resolve relative source paths before constructing metadata.
     pub fn get_translations_path(&self) -> PathBuf {
-        assert!(self.source_file_path.is_file() && self.source_file_path.parent().is_some());
+        let source_file_path = self
+            .resolved_source_file_path
+            .as_ref()
+            .unwrap_or(&self.source_file_path);
         assert!(
-            std::env::current_dir().is_ok(),
-            "Current Working Directory is not set"
+            source_file_path.is_absolute(),
+            "source-file metadata requires an absolute path"
         );
-        let source_folder = self.source_file_path.parent().unwrap();
-        let path = source_folder
-            .join(&self.translations_path)
-            .absolutize()
-            .unwrap()
-            .to_path_buf();
-
-        path
+        let source_folder = source_file_path
+            .parent()
+            .expect("source file must have a parent");
+        let joined = source_folder.join(&self.translations_path);
+        assert!(
+            joined.is_absolute(),
+            "translation paths require an explicit absolute base"
+        );
+        let mut normalized = PathBuf::new();
+        for component in joined.components() {
+            match component {
+                Component::CurDir => {}
+                Component::ParentDir => {
+                    normalized.pop();
+                }
+                component => normalized.push(component.as_os_str()),
+            }
+        }
+        normalized
     }
 
     /// Return an absolute, canonicalized path where translations for messages in this source file

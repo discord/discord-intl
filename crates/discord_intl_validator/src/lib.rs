@@ -10,6 +10,7 @@ pub use crate::diagnostic::{
     DiagnosticName, MessageDiagnostic, MessageDiagnosticsBuilder, TextRange, ValueDiagnostic,
 };
 pub use crate::fix::{apply_fixes, DiagnosticFix};
+pub use crate::util::plural_rules::get_valid_ordinal_selectors;
 
 mod category;
 mod content;
@@ -67,6 +68,15 @@ fn is_assignable_variable_type(
 /// diagnostics presented from general errors, like invalid syntax or
 /// unsupported syntax.
 pub fn validate_message(message: &Message) -> Vec<MessageDiagnostic> {
+    validate_message_inner(message, true)
+}
+
+/// Compare message variables without rerunning value rules or converting byte spans to UTF-16.
+pub fn validate_message_variables(message: &Message) -> Vec<MessageDiagnostic> {
+    validate_message_inner(message, false)
+}
+
+fn validate_message_inner(message: &Message, validate_values: bool) -> Vec<MessageDiagnostic> {
     let has_source = message.source_locale().is_some();
     let (source_visible_variables, source_variables, source_locale) =
         if let Some(source) = message.get_source_translation() {
@@ -95,11 +105,13 @@ pub fn validate_message(message: &Message) -> Vec<MessageDiagnostic> {
     let mut diagnostics = MessageDiagnosticsBuilder::new(message.key());
 
     for (locale, translation) in message.translations() {
-        diagnostics.extend_from_value_diagnostics(
-            validate_message_value(translation, *locale),
-            translation,
-            *locale,
-        );
+        if validate_values {
+            diagnostics.extend_from_value_diagnostics(
+                validate_message_value(translation, *locale),
+                translation,
+                *locale,
+            );
+        }
         if source_locale.is_some_and(|source_locale| *locale == source_locale) {
             continue;
         }

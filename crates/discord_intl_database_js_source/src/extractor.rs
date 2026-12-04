@@ -178,7 +178,10 @@ impl MessageDefinitionsExtractor {
             define_messages_id: None,
             message_definitions: vec![],
             failed_definitions: vec![],
-            root_meta: SourceFileMeta::new(source_file_path),
+            root_meta: SourceFileMeta::new(source_file_path).with_resolved_source_file_path(
+                std::path::absolute(source_file_path)
+                    .expect("source path requires a working directory"),
+            ),
             source_map,
             diagnostics: RefCell::new(Vec::new()),
             found_definitions: false,
