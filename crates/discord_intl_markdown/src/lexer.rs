@@ -268,7 +268,7 @@ impl Lexer {
     fn next_code_block_token(&mut self) -> SyntaxKind {
         match self.current() {
             b'\0' => self.consume_byte(SyntaxKind::EOF),
-            b'\n' => self.consume_byte(SyntaxKind::LINE_ENDING),
+            b'\r' | b'\n' => self.consume_line_ending(),
             // Any other whitespaces character after a newline becomes leading
             // whitespace, if the configured `indent_depth` is more than 0. If
             // it is 0, then there cannot be any skipped leading whitespace.
@@ -805,7 +805,7 @@ impl Lexer {
             if self.is_eof() {
                 break;
             }
-            if self.current() == b'\n' {
+            if matches!(self.current(), b'\r' | b'\n') {
                 break;
             }
             self.advance();
@@ -1037,7 +1037,7 @@ impl Lexer {
     /// Additionally, we often want to know if we're immediately after a newline for the sake of
     /// determining trailing versus leading trivia.
     pub(super) fn last_was_newline(&self) -> bool {
-        matches!(self.peek_back(1), b'\n' | 0)
+        matches!(self.peek_back(1), b'\r' | b'\n' | 0)
     }
 
     /// Advance the lexer by one Unicode character.

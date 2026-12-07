@@ -351,7 +351,7 @@ impl ICUMarkdownParser {
             self.current()
         );
         self.builder.add_trivia(self.lexer.current_text(), "");
-        self.lexer.next_token(context);
+        self.skip_with_context(context);
     }
 
     pub(super) fn bump_as_trivia_only_token(&mut self, context: LexContext) {

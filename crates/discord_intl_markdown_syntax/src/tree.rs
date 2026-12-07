@@ -236,7 +236,9 @@ impl TreeBuilder {
         // equivalent to the tree's currently-parsed `text_offset`.
         let node_start = self
             .children
-            .get(first_child)
+            .iter()
+            .skip(first_child)
+            .find(|child| !matches!(child, SyntaxElement::Empty))
             .map_or(self.text_offset as TextSize, |child| child.text_offset());
         let children_iter = self.children.drain(first_child..);
         let node = if self.deferred_nodes.len() == 0 {

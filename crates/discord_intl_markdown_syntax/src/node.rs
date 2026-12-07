@@ -34,7 +34,7 @@ impl SyntaxNode {
         // can at least try to limit how much extra work is done, but _every_ inline content node
         // will have to go through this process to ensure the final node structure is valid.
         if kind.expects_inline_node_children() {
-            let (text_len, children) = fixup_inline_content_children(text_offset, children);
+            let (text_len, children) = fixup_inline_content_children(children);
             Self(SliceWithHeader::new(
                 SyntaxNodeHeader {
                     kind,
@@ -148,10 +148,7 @@ impl EqIgnoreSpan for SyntaxNode {
     }
 }
 
-fn fixup_inline_content_children<I>(
-    initial_offset: TextSize,
-    children: I,
-) -> (TextSize, Vec<SyntaxElement>)
+fn fixup_inline_content_children<I>(children: I) -> (TextSize, Vec<SyntaxElement>)
 where
     I: IntoIterator<Item = SyntaxElement>,
     I::IntoIter: ExactSizeIterator,
@@ -172,7 +169,7 @@ where
                 if let Some(span_start) = text_span_start_index.take() {
                     let new_node = SyntaxNode::new(
                         SyntaxKind::TEXT_SPAN,
-                        initial_offset + text_len,
+                        collected[span_start].text_offset(),
                         collected.drain(span_start..),
                     )
                     .into();
@@ -187,7 +184,7 @@ where
     if let Some(span_start) = text_span_start_index.take() {
         let new_node = SyntaxNode::new(
             SyntaxKind::TEXT_SPAN,
-            initial_offset + text_len,
+            collected[span_start].text_offset(),
             collected.drain(span_start..),
         )
         .into();

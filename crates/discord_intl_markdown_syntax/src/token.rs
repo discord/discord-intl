@@ -82,6 +82,7 @@ impl SyntaxTokenData {
     pub(crate) fn prepend_leading_trivia(&mut self, trivia_text: &str) {
         if !trivia_text.is_empty() {
             self.text = self.text.extend_front(trivia_text);
+            self.text_offset -= trivia_text.len() as TextSize;
             self.text_start += trivia_text.len() as TextSize;
             self.trailing_start += trivia_text.len() as TextSize;
         }
