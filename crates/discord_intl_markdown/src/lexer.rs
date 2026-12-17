@@ -847,8 +847,9 @@ impl Lexer {
             return SyntaxKind::RCURLY;
         }
 
+        let next_bound = self.get_next_bound();
         let mut open_brace_count = 0;
-        loop {
+        while self.is_within_bound(next_bound) {
             match self.current() {
                 b'}' if open_brace_count == 0 => break,
                 b'}' => {

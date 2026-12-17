@@ -102,3 +102,38 @@ fn indented_empty_atx_headings_stay_within_the_line() {
         assert_eq!(format::to_html(&actual), html, "{input:?}");
     }
 }
+
+#[test]
+fn unclosed_icu_styles_end_at_eof() {
+    for input in [
+        "a {a, number, x",
+        "{a, date, x",
+        "{a, time, {x",
+        "{a, number, {x}",
+        "{a, number,{a, number,",
+    ] {
+        let inline = parse_intl_message(input, false).as_compiled();
+        assert_eq!(format::to_html(&inline), input, "{input:?}");
+        let block = parse_intl_message(&format!("a\n\n{input}"), true).as_compiled();
+        assert_eq!(
+            format::to_html(&block),
+            format!("<p>a</p>\n<p>{input}</p>"),
+            "{input:?}"
+        );
+    }
+}
+
+#[test]
+fn icu_styles_end_at_the_end_of_their_block() {
+    // The unclosed ICU is kept as text, the same as when its opening brace is escaped.
+    for input in [
+        "{t,time,`\n\n```}\n ",
+        "{t,time,`\n\n```}",
+        "{t,time,x\n\n# }\n ",
+    ] {
+        let actual = format::to_html(&parse_intl_message(input, true).as_compiled());
+        let escaped = format!("\\{}", input);
+        let expected = format::to_html(&parse_intl_message(&escaped, true).as_compiled());
+        assert_eq!(actual, expected, "{input:?}");
+    }
+}
