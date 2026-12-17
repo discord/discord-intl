@@ -22,6 +22,8 @@ pub enum DiagnosticName {
     NoUnescapedIcuBraces,
     NoMissingSelectOrdinalOther,
     NoRepeatedSelectOptions,
+    NoInvalidOrdinalSelector,
+    NoUnknownOrdinalLocale,
 }
 
 impl Display for DiagnosticName {
@@ -49,6 +51,8 @@ impl DiagnosticName {
             DiagnosticName::NoUnescapedIcuBraces => "NoUnescapedIcuBraces",
             DiagnosticName::NoMissingSelectOrdinalOther => "NoMissingSelectOrdinalOther",
             DiagnosticName::NoRepeatedSelectOptions => "NoRepeatedSelectOptions",
+            DiagnosticName::NoInvalidOrdinalSelector => "NoInvalidOrdinalSelector",
+            DiagnosticName::NoUnknownOrdinalLocale => "NoUnknownOrdinalLocale",
         }
     }
 }
