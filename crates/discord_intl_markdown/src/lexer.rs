@@ -817,7 +817,7 @@ impl Lexer {
             b',' => self.consume_byte(SyntaxKind::COMMA),
             b':' if self.peek() == b':' => {
                 self.advance_n_bytes(2);
-                self.consume_byte(SyntaxKind::ICU_DOUBLE_COLON)
+                SyntaxKind::ICU_DOUBLE_COLON
             }
             b'=' => self.consume_icu_plural_exact(),
             b'}' => self.consume_maybe_icu_unsafe_rcurly(is_unsafe),
