@@ -46,7 +46,7 @@ impl NoAvoidableExactPlurals {
         exact_count: usize,
         include_select_fix: bool,
     ) {
-        let fixes = if include_select_fix {
+        let fixes = if include_select_fix && self.context.fixes().is_some() {
             util::ops::replace_plural_with_select(node)
         } else {
             vec![]
@@ -70,12 +70,15 @@ impl NoAvoidableExactPlurals {
     ) {
         let selector_text = selector.text();
         let selector_position = selector.source_position();
-        let mut fixes = vec![DiagnosticFix::replace_text(
-            selector_position,
-            replacement_selector,
-        )];
-        if let Some(range) = literal_replacement_range {
-            fixes.push(DiagnosticFix::replace_text(range, "#"));
+        let mut fixes = vec![];
+        if self.context.fixes().is_some() {
+            fixes.push(DiagnosticFix::replace_text(
+                selector_position,
+                replacement_selector,
+            ));
+            if let Some(range) = literal_replacement_range {
+                fixes.push(DiagnosticFix::replace_text(range, "#"));
+            }
         }
 
         self.context.report(ValueDiagnostic {
@@ -95,7 +98,9 @@ impl NoAvoidableExactPlurals {
             category: DiagnosticCategory::Correctness,
             description: format!("Literal value will not always align with selector {selector} in all locales. Use # to represent the value instead"),
             help: None,
-            fixes: vec![DiagnosticFix::replace_text(literal_range, "#")],
+            fixes: self.context.fixes().map_or(vec![], |_| {
+                vec![DiagnosticFix::replace_text(literal_range, "#")]
+            }),
         });
     }
 }

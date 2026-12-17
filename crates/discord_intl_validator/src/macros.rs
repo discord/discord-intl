@@ -20,6 +20,7 @@ macro_rules! cst_validation_rule {
                 &mut self,
                 message: &discord_intl_database_core::MessageValue,
             ) -> Option<Vec<crate::diagnostic::ValueDiagnostic>> {
+                self.context.fix_scope = Some(crate::util::fix_scope::FixScope::new(message));
                 message.parsed.visit_with(self);
                 Some(self.context.diagnostics.clone())
             }

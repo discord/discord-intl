@@ -69,7 +69,12 @@ impl Visit for NoRepeatedPluralOptions {
                     "Plural option matches `other` exactly and can be removed",
                 ),
                 help: None,
-                fixes: vec![DiagnosticFix::remove_node(arm.syntax())],
+                fixes: match self.context.fixes() {
+                    Some(scope) if !scope.removal_joins_lines(arm.syntax().source_position()) => {
+                        vec![DiagnosticFix::remove_node(arm.syntax())]
+                    }
+                    _ => vec![],
+                },
             })
         }
     }

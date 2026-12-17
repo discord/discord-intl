@@ -96,5 +96,6 @@ mod harness {
 
 mod budget;
 mod comparison;
+mod plural_fixes;
 mod rules;
 mod translation;

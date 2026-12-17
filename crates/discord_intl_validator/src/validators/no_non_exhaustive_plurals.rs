@@ -22,7 +22,10 @@ impl Visit for NoNonExhaustivePlurals {
                 "Use `select` instead of `plural` when the set of possible options is limited"
                     .into(),
             help: None,
-            fixes: util::ops::replace_plural_with_select(node),
+            fixes: self
+                .context
+                .fixes()
+                .map_or(vec![], |_| util::ops::replace_plural_with_select(node)),
         });
     }
 }

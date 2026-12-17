@@ -1,4 +1,5 @@
 use crate::diagnostic::{DiagnosticName, ValueDiagnostic};
+use crate::util::fix_scope::FixScope;
 use crate::validators::validator::Validator;
 use crate::{DiagnosticCategory, DiagnosticFix};
 use discord_intl_database_core::{KeySymbol, MessageValue};
@@ -11,6 +12,7 @@ pub struct NoRepeatedPluralNames {
     diagnostics: Vec<ValueDiagnostic>,
     current_plural_name_stack: Vec<SyntaxToken>,
     plural_arm_depth: usize,
+    fix_scope: Option<FixScope>,
 }
 
 impl NoRepeatedPluralNames {
@@ -19,6 +21,7 @@ impl NoRepeatedPluralNames {
             diagnostics: vec![],
             current_plural_name_stack: vec![],
             plural_arm_depth: 0,
+            fix_scope: None,
         }
     }
 
@@ -36,6 +39,13 @@ impl NoRepeatedPluralNames {
 
     fn report_repeated_plural(&mut self, node: &Icu) {
         let node_span = node.syntax().source_position();
+        let fixes = match self.fix_scope.as_ref().filter(|scope| scope.allows_fixes()) {
+            // With block syntax, a `#` at the start of a line begins a heading.
+            Some(scope) if !(scope.has_blocks() && scope.starts_line(node_span.0)) => {
+                vec![DiagnosticFix::replace_text(node_span, "#")]
+            }
+            _ => vec![],
+        };
         let diagnostic = ValueDiagnostic {
             name: DiagnosticName::NoRepeatedPluralNames,
             span: Some(node_span),
@@ -44,9 +54,7 @@ impl NoRepeatedPluralNames {
                 "Plural variables should use # inside each arm instead of repeating the variable name",
             ),
             help: Some(String::from("Replace this placeholder with #")),
-            fixes: vec![
-                DiagnosticFix::replace_text(node_span, "#"),
-            ],
+            fixes,
         };
 
         self.diagnostics.push(diagnostic);
@@ -59,6 +67,7 @@ impl NoRepeatedPluralNames {
 
 impl Validator for NoRepeatedPluralNames {
     fn validate_cst(&mut self, message: &MessageValue) -> Option<Vec<ValueDiagnostic>> {
+        self.fix_scope = Some(FixScope::new(message));
         message.parsed.visit_with(self);
         Some(self.diagnostics.clone())
     }

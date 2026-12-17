@@ -12,20 +12,21 @@ pub(crate) fn replace_plural_with_select(plural: &IcuPlural) -> Vec<DiagnosticFi
         return vec![];
     }
 
-    let mut fixes = plural
-        .arms()
-        .children()
-        .filter_map(|arm| {
-            if arm.is_other_selector() {
-                None
-            } else {
-                Some(DiagnosticFix::replace_token(
-                    &arm.selector_token(),
-                    &arm.selector_token().text()[1..],
-                ))
-            }
-        })
-        .collect::<Vec<_>>();
+    // Exact selectors become plain options without their `=`. The lexer reads a single
+    // character as an option on its own, so only `=0` through `=9` stay one option, and anything
+    // longer, like `=10` or `=-1`, would no longer parse as a `select`.
+    let mut fixes = vec![];
+    for arm in plural.arms().children() {
+        if !arm.is_exact_selector() {
+            continue;
+        }
+        let selector = arm.selector_token();
+        let option = &selector.text()[1..];
+        if !(option.len() == 1 && option.as_bytes()[0].is_ascii_digit()) {
+            return vec![];
+        }
+        fixes.push(DiagnosticFix::replace_token(&selector, option));
+    }
 
     fixes.push(DiagnosticFix::replace_token(
         &plural.format_token(),

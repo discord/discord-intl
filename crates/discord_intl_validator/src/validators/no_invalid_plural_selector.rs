@@ -30,6 +30,7 @@ impl Visit for NoInvalidPluralSelector {
                         .join(", ")
                 );
                 let replacement = match selector.text() {
+                    _ if self.context.fixes().is_none() => None,
                     "zero" => Some("=0"),
                     "one" => Some("=1"),
                     _ => None,
