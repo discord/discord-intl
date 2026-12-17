@@ -1,4 +1,7 @@
-use discord_intl_markdown::{format, parse_intl_message};
+use discord_intl_markdown::{
+    format, parse_intl_message, FromSyntax, LinkResource, SyntaxKind, SyntaxNode,
+};
+use discord_intl_markdown_syntax::Syntax;
 
 #[test]
 fn crlf_paragraph_boundaries_do_not_split_line_endings() {
@@ -136,4 +139,42 @@ fn icu_styles_end_at_the_end_of_their_block() {
         let expected = format::to_html(&parse_intl_message(&escaped, true).as_compiled());
         assert_eq!(actual, expected, "{input:?}");
     }
+}
+
+#[test]
+fn line_breaks_before_link_destinations_stay_out_of_the_resource() {
+    for (input, same_as) in [
+        ("[a](\nhttps://x.com)", "[a](https://x.com)"),
+        ("[a]( \n  https://x.com)", "[a](https://x.com)"),
+        ("[a](\nhttps://x.com \"t\")", "[a](https://x.com \"t\")"),
+        ("[a](\n{url})", "[a]({url})"),
+        ("[a](\n)", "[a]()"),
+        ("![a](\nhttps://x.com)", "![a](https://x.com)"),
+    ] {
+        for blocks in [false, true] {
+            let document = parse_intl_message(input, blocks);
+            let resource = find_node(document.cst.syntax(), SyntaxKind::LINK_RESOURCE);
+            let resource = LinkResource::from_syntax(resource.expect(input));
+            resource.title();
+            resource.r_paren_token();
+            let actual = format::to_html(&document.as_compiled());
+            let expected = format::to_html(&parse_intl_message(same_as, blocks).as_compiled());
+            assert_eq!(actual, expected, "{input:?}");
+        }
+    }
+}
+
+fn find_node(root: &SyntaxNode, kind: SyntaxKind) -> Option<SyntaxNode> {
+    let mut stack = vec![root.clone()];
+    while let Some(node) = stack.pop() {
+        if node.kind() == kind {
+            return Some(node);
+        }
+        stack.extend(
+            node.children()
+                .iter()
+                .filter_map(|child| child.as_node().cloned()),
+        );
+    }
+    None
 }

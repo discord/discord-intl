@@ -158,8 +158,10 @@ fn parse_link_resource(p: &mut ICUMarkdownParser) -> Option<()> {
     p.expect(SyntaxKind::LPAREN)?;
     // Links allow whitespace and a single newline between elements of the
     // resource.
+    // The resource has no slot for that newline, so it is kept as trivia.
     p.skip_whitespace_as_trivia();
-    if p.expect(SyntaxKind::LINE_ENDING).is_some() {
+    if p.at(SyntaxKind::LINE_ENDING) {
+        p.skip_line_ending_as_trivia();
         p.skip_whitespace_as_trivia();
     }
 

@@ -255,6 +255,18 @@ mod tests {
     }
 
     #[test]
+    fn link_destinations_after_a_line_break_are_collected() {
+        use crate::{FilePosition, MessageValue};
+        let value = MessageValue::from_raw(
+            "[open](\n{url}) [a](\nonClick)",
+            FilePosition::fake_default(),
+            Default::default(),
+        );
+        assert!(value.variables.has_key(&crate::key_symbol("url")));
+        assert!(value.variables.has_key(&crate::key_symbol("onClick")));
+    }
+
+    #[test]
     fn adding_invisible_reference_does_not_hide_variable() {
         let mut variables = MessageVariables::new();
         variables.add_instance("foo", MessageVariableType::Number, false, None);

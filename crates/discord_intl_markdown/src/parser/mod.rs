@@ -545,6 +545,14 @@ impl ICUMarkdownParser {
             .append_trailing_trivia(self.lexer.text(start..end));
     }
 
+    /// Skip the current line ending as trailing trivia of the previous token.
+    pub(super) fn skip_line_ending_as_trivia(&mut self) {
+        debug_assert!(self.current().is_line_ending());
+        self.builder
+            .append_trailing_trivia(self.lexer.current_text());
+        self.skip_with_context(Default::default());
+    }
+
     pub(super) fn set_lexer_state<F: FnMut(&mut LexerState)>(&mut self, mut func: F) {
         func(&mut self.lexer.state_mut())
     }
