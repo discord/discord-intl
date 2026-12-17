@@ -89,3 +89,16 @@ fn unclosed_icu_in_atx_heading_ends_at_eof() {
         assert_eq!(format::to_html(&actual), html, "{input:?}");
     }
 }
+
+#[test]
+fn indented_empty_atx_headings_stay_within_the_line() {
+    for (input, html) in [
+        (" #\n", "<h1></h1>"),
+        (" ##\n", "<h2></h2>"),
+        ("a\n\n #\n", "<p>a</p>\n<h1></h1>"),
+        ("  # a #\n", "<h1>a</h1>"),
+    ] {
+        let actual = parse_intl_message(input, true).as_compiled();
+        assert_eq!(format::to_html(&actual), html, "{input:?}");
+    }
+}

@@ -378,12 +378,11 @@ impl<'a> BlockParser<'a> {
     fn consume_atx_heading(&mut self) {
         self.push_start(SyntaxKind::ATX_HEADING);
         let offset = self.current_line().content_offset();
+        let content = self.current_line().get_content(self.text);
         let inline_start = offset
-            + self
-                .current_line()
-                .get_content(self.text)
+            + content
                 .find(|c: char| c.is_ascii_whitespace())
-                .map_or(self.current_line().line_length, |index| index + 1);
+                .map_or(content.len(), |index| index + 1);
 
         self.push_inline_start(inline_start);
 
