@@ -31,8 +31,9 @@ pub(super) fn parse_code_span(p: &mut ICUMarkdownParser, kind: SyntaxKind) -> Op
     let did_complete = loop {
         match p.current() {
             // EOF means the codespan wasn't matched. Spans are also bounded as
-            // inline elements, so the end of a block terminates its reach.
-            SyntaxKind::EOF | SyntaxKind::BLOCK_END => break false,
+            // inline elements, so any block bound (including the end of a
+            // setext heading's inline content) terminates its reach.
+            kind if kind.is_block_bound() => break false,
             // If another delimiter is found, try to match it and complete the
             // codespan, otherwise just continue consuming it.
             SyntaxKind::BACKTICK | SyntaxKind::ESCAPED_BACKTICK => {

@@ -220,7 +220,7 @@ fn parse_link_destination(p: &mut ICUMarkdownParser) -> Option<()> {
     let mut token_count = 0;
     loop {
         match p.current() {
-            SyntaxKind::EOF | SyntaxKind::BLOCK_END => break,
+            kind if kind.is_block_bound() => break,
             SyntaxKind::WHITESPACE | SyntaxKind::LINE_ENDING => break,
             SyntaxKind::RPAREN if balance == 1 => break,
             SyntaxKind::RPAREN => balance -= 1,
@@ -270,9 +270,7 @@ fn parse_link_title(p: &mut ICUMarkdownParser) -> Option<()> {
 
     let content_start = p.mark();
 
-    while !matches!(p.current(), SyntaxKind::EOF | SyntaxKind::BLOCK_END)
-        && p.current() != end_quote_kind
-    {
+    while !p.current().is_block_bound() && p.current() != end_quote_kind {
         p.bump();
     }
 

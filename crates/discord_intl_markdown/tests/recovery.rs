@@ -44,3 +44,20 @@ fn unterminated_link_titles_end_at_eof() {
         }
     }
 }
+
+#[test]
+fn unclosed_inline_spans_end_at_setext_heading_content() {
+    for (input, html) in [
+        ("`\n=\n\n", "<h1>`</h1>"),
+        ("- ```\n=\n\n", "<h1>- ```</h1>"),
+        ("> ```\n-\n\n", "<h2>&gt; ```</h2>"),
+        ("a\n\n- ```\n=", "<p>a</p>\n<h1>- ```</h1>"),
+        ("[a](b\n=\n\n", "<h1>[a](b</h1>"),
+        ("[a](b \"x\n=\n\n", "<h1>[a](b &quot;x</h1>"),
+        ("[a](b (x\n-\n\n", "<h2>[a](b (x</h2>"),
+        ("`a`\n=\n\n", "<h1><code>a</code></h1>"),
+    ] {
+        let actual = parse_intl_message(input, true).as_compiled();
+        assert_eq!(format::to_html(&actual), html, "{input:?}");
+    }
+}
