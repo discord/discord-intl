@@ -56,11 +56,12 @@ pub(super) fn parse_link_like_close(p: &mut ICUMarkdownParser) -> Option<()> {
     p.expect(SyntaxKind::RSQUARE)?;
 
     // Find a potential opener for this link
-    let Some(opener_index) = p
+    let opener_index = p
         .delimiter_stack()
         .iter()
-        .rposition(|delim| is_link_kind(delim.syntax_kind()) && delim.count() > 0)
-    else {
+        .rposition(|delim| is_link_kind(delim.syntax_kind()) && delim.count() > 0);
+    p.charge(p.delimiter_stack_length() - opener_index.unwrap_or(0));
+    let Some(opener_index) = opener_index else {
         // If no opener is found, then this can't be a link no matter what, so
         // there's nothing left to do, it's just plain text.
         return None;

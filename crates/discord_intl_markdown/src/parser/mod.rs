@@ -5,6 +5,7 @@ use super::{
     lexer::{Lexer, LexerCheckpoint},
     AnyDocument,
 };
+use crate::budget::Fuel;
 use crate::lexer::{LexContext, LexerState};
 use discord_intl_markdown_syntax::{
     FromSyntaxElement, SourceText, SyntaxElement, SyntaxKind, SyntaxToken, TextPointer, TextSize,
@@ -95,14 +96,20 @@ pub struct ICUMarkdownParser {
 
 impl ICUMarkdownParser {
     pub fn new(source: SourceText, include_blocks: bool) -> Self {
+        Self::with_fuel(source, include_blocks, Fuel::unlimited())
+    }
+
+    pub(crate) fn with_fuel(source: SourceText, include_blocks: bool, fuel: Fuel) -> Self {
         let block_bounds = if include_blocks {
             BlockParser::new(&source).parse_into_block_bounds()
         } else {
             vec![]
         };
 
+        let mut lexer = Lexer::new(source.clone(), block_bounds);
+        lexer.fuel = fuel;
         Self {
-            lexer: Lexer::new(source.clone(), block_bounds),
+            lexer,
             builder: TreeBuilder::new(source.clone()),
             source,
             delimiter_stacks: vec![],
@@ -125,7 +132,21 @@ impl ICUMarkdownParser {
     }
 
     pub fn push_delimiter_stack(&mut self) {
-        self.delimiter_stacks.push(vec![])
+        self.delimiter_stacks.push(vec![]);
+        // Each delimiter stack is the inline content of one level of nesting, and parsing it
+        // recurses, so this depth bounds the parser's recursion.
+        self.lexer.fuel.check_depth(self.delimiter_stacks.len());
+    }
+
+    /// The remaining budget, including any limit that was exceeded while parsing.
+    pub(crate) fn fuel(&self) -> Fuel {
+        self.lexer.fuel
+    }
+
+    /// Spends `steps` of work that does not read the source text, returning false when the budget
+    /// is exceeded. Callers stop that work early, since the parse will be discarded.
+    pub(super) fn charge(&mut self, steps: usize) -> bool {
+        self.lexer.fuel.charge(steps as u64)
     }
 
     pub fn pop_delimiter_stack(&mut self) -> Vec<AnyDelimiter> {
@@ -420,6 +441,12 @@ impl ICUMarkdownParser {
     }
 
     pub(super) fn finish_node(&mut self) {
+        // Each wrapped node shifts the children of the node being finished. Once the budget is
+        // exceeded the parse is discarded, so the wrappers are dropped instead.
+        let deferred = self.builder.deferred_node_count();
+        if deferred > 0 && !self.charge(deferred.saturating_mul(self.builder.open_child_count())) {
+            self.builder.discard_deferred_nodes();
+        }
         self.builder.finish_node()
     }
 

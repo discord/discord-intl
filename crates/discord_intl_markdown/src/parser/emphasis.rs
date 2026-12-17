@@ -21,6 +21,9 @@ pub(super) fn process_emphasis(p: &mut ICUMarkdownParser, range: Range<usize>) {
         // closer, either until there are no more openers or until the
         // closer becomes inactive.
         for opener_index in (range.start..closer_index).rev() {
+            if !p.charge(1) {
+                return;
+            }
             let opener = &p.delimiter_stack()[opener_index];
             if !opener.is_active() || !opener.can_open() || opener.syntax_kind() != closer_kind {
                 continue;
@@ -106,6 +109,7 @@ pub(super) fn match_emphasis(
     // Deactivate all the markers between the opener and the closer, since they
     // would've had to complete entirely within that range, which has now been
     // passed over.
+    p.charge(closer_index - opener_index);
     for i in opener_index + 1..closer_index {
         p.deactivate_delimiter(i)
     }

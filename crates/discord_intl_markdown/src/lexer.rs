@@ -8,6 +8,7 @@ use discord_intl_markdown_syntax::{
 };
 
 use super::block_parser::BlockBound;
+use crate::budget::Fuel;
 
 /// A dedicated struct for storing ephemeral state that influences the lexer's
 /// decision-making.
@@ -129,6 +130,10 @@ impl std::fmt::Debug for DebugLexerTokenList {
     }
 }
 
+/// Steps charged for each token, on top of one step per byte, for the work of creating the token
+/// and adding it to the tree.
+const TOKEN_STEPS: u64 = 16;
+
 pub struct Lexer {
     text: SourceText,
     block_bounds: Vec<BlockBound>,
@@ -137,6 +142,7 @@ pub struct Lexer {
     position: usize,
     last_position: usize,
     state: LexerState,
+    pub(super) fuel: Fuel,
     #[cfg(feature = "debug-tracing")]
     pub(super) debug_token_list: DebugLexerTokenList,
 }
@@ -150,6 +156,7 @@ impl Lexer {
             position: 0,
             last_position: 0,
             state: LexerState::new(),
+            fuel: Fuel::unlimited(),
             #[cfg(feature = "debug-tracing")]
             debug_token_list: DebugLexerTokenList::default(),
         }
@@ -175,6 +182,35 @@ impl Lexer {
     /// been reached, EOF will be returned, and this will be true for every
     /// call to this method after the first time EOF is returned.
     pub fn next_token(&mut self, context: LexContext) -> SyntaxKind {
+        if self.fuel.is_exceeded() {
+            return self.next_exhausted_token();
+        }
+        let start = self.position;
+        let kind = self.lex_next_token(context);
+        if !self
+            .fuel
+            .charge(TOKEN_STEPS + (self.position - start) as u64)
+        {
+            return self.next_exhausted_token();
+        }
+        kind
+    }
+
+    /// Once the budget is exceeded, the rest of the text is skipped so that parsing ends quickly.
+    /// Block bounds are still returned in order, so that every block the parser has entered is
+    /// closed the same way as for any other input.
+    fn next_exhausted_token(&mut self) -> SyntaxKind {
+        let (position, kind) = match self.block_bounds.get(self.state.block_bound_index) {
+            Some(bound) => (*bound.position(), self.consume_block_bound().0),
+            None => (self.text.len(), SyntaxKind::EOF),
+        };
+        self.position = position;
+        self.last_position = position;
+        self.current_kind = kind;
+        kind
+    }
+
+    fn lex_next_token(&mut self, context: LexContext) -> SyntaxKind {
         // Block endings are always present
         if self.is_at_block_bound() {
             let (bound_kind, _block_kind) = self.consume_block_bound();

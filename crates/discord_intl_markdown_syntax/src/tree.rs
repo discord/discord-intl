@@ -311,6 +311,27 @@ impl TreeBuilder {
         });
     }
 
+    /// Number of nodes created with [TreeBuilder::wrap_with_node] that the next call to
+    /// `finish_node` will create.
+    pub fn deferred_node_count(&self) -> usize {
+        self.deferred_nodes.len()
+    }
+
+    /// Drops the nodes created with [TreeBuilder::wrap_with_node] that are not finished yet. Their
+    /// children are kept in place.
+    pub fn discard_deferred_nodes(&mut self) {
+        self.deferred_nodes.clear();
+    }
+
+    /// Number of children added since the innermost unfinished node was started.
+    pub fn open_child_count(&self) -> usize {
+        let first_child = self
+            .parents
+            .last()
+            .map_or(0, |&(_, first_child)| first_child);
+        self.children.len().saturating_sub(first_child)
+    }
+
     pub fn last_element(&self) -> Option<&SyntaxElement> {
         self.children.last()
     }

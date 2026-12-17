@@ -100,6 +100,7 @@ pub(super) fn match_strikethrough(
     // Deactivate all the markers between the opener and the closer, since they
     // would've had to complete entirely within that range, which has now been
     // passed over.
+    p.charge(closer_index - opener_index);
     for i in opener_index + 1..closer_index {
         p.deactivate_delimiter(i)
     }

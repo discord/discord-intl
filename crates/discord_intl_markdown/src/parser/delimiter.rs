@@ -249,6 +249,7 @@ pub(crate) fn process_closed_delimiter(
     // The spec algorithm suggests removing these from the stack, but we depend
     // on all delimiters staying in the stack to construct the full event list
     // after parsing.
+    p.charge(delimiter_range.end);
     if deactivate_previous {
         for i in 0..delimiter_range.start {
             let delimiter = &mut p.delimiter_stack()[i];
