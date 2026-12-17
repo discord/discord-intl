@@ -308,7 +308,8 @@ impl Lexer {
         };
 
         while self.current().is_ascii_whitespace()
-            && !(!self.is_within_bound(next_bound) || self.current() == b'\n')
+            && self.is_within_bound(next_bound)
+            && !matches!(self.current(), b'\r' | b'\n')
         {
             self.advance();
             if self.is_eof() {
@@ -324,9 +325,9 @@ impl Lexer {
             return default_kind;
         }
 
-        if self.current() == b'\n' {
+        if matches!(self.current(), b'\r' | b'\n') {
             let is_hard_line = self.position - self.last_position >= 2;
-            self.advance();
+            self.consume_line_ending();
             if is_hard_line {
                 SyntaxKind::HARD_LINE_ENDING
             } else {

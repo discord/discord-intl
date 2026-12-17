@@ -25,6 +25,28 @@ fn crlf_paragraph_boundaries_do_not_split_line_endings() {
 }
 
 #[test]
+fn carriage_returns_after_whitespace_end_the_line() {
+    for (input, normalized) in [
+        ("a \r\nb", "a \nb"),
+        ("a \rb", "a \nb"),
+        ("a  \rb", "a  \nb"),
+        ("a\t\rb", "a\t\nb"),
+        (", \r_!_", ", \n_!_"),
+        ("[ \r]()", "[ \n]()"),
+    ] {
+        for blocks in [false, true] {
+            let actual = parse_intl_message(input, blocks).as_compiled();
+            let expected = parse_intl_message(normalized, blocks).as_compiled();
+            assert_eq!(
+                format::to_html(&actual),
+                format::to_html(&expected),
+                "{input:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn truncated_line_endings_and_autolinks_do_not_read_past_eof() {
     for input in ["Hello {name}\r", "Hello\r", "\r", "<bc", "<bc@", "<bc@d"] {
         for blocks in [false, true] {
