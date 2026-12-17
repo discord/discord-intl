@@ -29,7 +29,11 @@ impl std::error::Error for BudgetExceeded {}
 /// same budget, so one budget can cover a single call or all of the work for a message.
 ///
 /// The maximum depth bounds how deeply a message may nest, counted in levels of the syntax tree,
-/// which keeps recursive processing of the message within a bounded amount of stack.
+/// which keeps recursive processing of the message within a bounded amount of stack. It is at most
+/// [Budget::MAX_DEPTH], so that parsing, checking and dropping a message fit in a small thread
+/// stack whatever depth the caller asks for. Nodes that the parser builds and then discards while
+/// recovering from syntax that fails to parse count as well, so a message can need a few more
+/// levels than its finished tree has.
 ///
 /// Once a limit is exceeded, the budget stays exceeded and every later budgeted call returns the
 /// same error.
@@ -41,15 +45,23 @@ pub struct Budget {
 }
 
 impl Budget {
+    /// The deepest nesting any budget allows, in levels of the syntax tree. Real messages nest far
+    /// less deeply, and this bound keeps the recursion of a budgeted parse well within a small
+    /// thread stack, even in unoptimized builds.
+    pub const MAX_DEPTH: usize = 128;
+
+    /// Creates a budget of `steps`, allowing nesting up to `max_depth` levels or
+    /// [Budget::MAX_DEPTH], whichever is less.
     pub fn new(steps: u64, max_depth: usize) -> Self {
         Self {
             remaining: Cell::new(steps),
-            max_depth,
+            max_depth: max_depth.min(Self::MAX_DEPTH),
             exceeded: Cell::new(None),
         }
     }
 
-    /// A budget that is never exceeded, matching the functions that take no budget.
+    /// A budget with no step limit, allowing nesting up to [Budget::MAX_DEPTH]. For messages within
+    /// that depth, it matches the functions that take no budget.
     pub fn unlimited() -> Self {
         Self::new(u64::MAX, usize::MAX)
     }
@@ -130,8 +142,13 @@ pub(crate) struct Fuel {
 }
 
 impl Fuel {
+    /// Fuel for the functions that take no budget, which have no depth limit either.
     pub(crate) fn unlimited() -> Self {
-        Budget::unlimited().fuel()
+        Self {
+            remaining: u64::MAX,
+            max_depth: usize::MAX,
+            exceeded: None,
+        }
     }
 
     pub(crate) fn is_exceeded(&self) -> bool {

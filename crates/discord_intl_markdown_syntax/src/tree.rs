@@ -317,9 +317,10 @@ impl TreeBuilder {
         self.deferred_nodes.len()
     }
 
-    /// Drops the nodes created with [TreeBuilder::wrap_with_node] that are not finished yet. Their
-    /// children are kept in place.
-    pub fn discard_deferred_nodes(&mut self) {
+    /// Ends the innermost unfinished node without creating it, along with the nodes created with
+    /// [TreeBuilder::wrap_with_node] for it. Their children are kept in place.
+    pub fn abandon_node(&mut self) {
+        self.parents.pop();
         self.deferred_nodes.clear();
     }
 

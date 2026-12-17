@@ -441,13 +441,22 @@ impl ICUMarkdownParser {
     }
 
     pub(super) fn finish_node(&mut self) {
-        // Each wrapped node shifts the children of the node being finished. Once the budget is
-        // exceeded the parse is discarded, so the wrappers are dropped instead.
+        // Each wrapped node shifts the children of the node being finished.
         let deferred = self.builder.deferred_node_count();
-        if deferred > 0 && !self.charge(deferred.saturating_mul(self.builder.open_child_count())) {
-            self.builder.discard_deferred_nodes();
+        if deferred > 0 {
+            self.charge(deferred.saturating_mul(self.builder.open_child_count()));
         }
-        self.builder.finish_node()
+        // Once the budget is exceeded the parse is discarded, so no more nodes are built. This
+        // keeps the discarded tree within the maximum depth, since it is dropped recursively.
+        if self.lexer.fuel.is_exceeded() {
+            self.builder.abandon_node();
+            return;
+        }
+        self.builder.finish_node();
+        if let Some(SyntaxElement::Node(node)) = self.builder.last_element() {
+            let depth = node.depth();
+            self.lexer.fuel.check_depth(depth);
+        }
     }
 
     pub(super) fn wrap_with_node(&mut self, kind: SyntaxKind, start: TreeMarker, end: TreeMarker) {

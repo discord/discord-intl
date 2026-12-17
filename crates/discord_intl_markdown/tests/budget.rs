@@ -75,31 +75,52 @@ fn exceeded_budgets_stay_exceeded() {
     assert_eq!(budget.charge(1), Err(BudgetExceeded::Depth));
 }
 
+fn runaway_inputs() -> Vec<String> {
+    vec![
+        "[a](b (".repeat(4000),
+        "[a](".repeat(4000),
+        "*a* ".repeat(64000),
+        format!("{}{}", "*a ".repeat(20000), " b*".repeat(20000)),
+    ]
+}
+
+fn deeply_nested_inputs() -> Vec<String> {
+    vec![
+        format!(
+            "{}x{}",
+            "{n, plural, other {".repeat(100_000),
+            "}}".repeat(100_000)
+        ),
+        "{a, select, other {".repeat(100_000),
+        format!(
+            "{}x{}",
+            "[{a, select, other {".repeat(100_000),
+            "}}](b)".repeat(100_000)
+        ),
+        "{n, plural, other {".repeat(2000),
+        "*{a, select, other {".repeat(2000),
+        "[a](b \"{c, select, other {".repeat(2000),
+        "# {a, select, other {\n".repeat(2000),
+        format!("{}{}", "![".repeat(20000), "](x)".repeat(20000)),
+    ]
+}
+
+/// Runs `f` on a thread whose stack is much smaller than the default.
+fn on_small_stack(f: impl FnOnce() + Send + 'static) {
+    std::thread::Builder::new()
+        .stack_size(512 * 1024)
+        .spawn(f)
+        .unwrap()
+        .join()
+        .unwrap();
+}
+
 #[test]
 fn runaway_inputs_end_within_the_step_budget() {
-    let unclosed_icu = "{n, plural, other {".repeat(2000);
-    let unclosed_emphasized_icu = "*{a, select, other {".repeat(2000);
-    let unterminated_titles = "[a](b (".repeat(4000);
-    let unterminated_icu_titles = "[a](b \"{c, select, other {".repeat(2000);
-    let unclosed_destinations = "[a](".repeat(4000);
-    let unclosed_heading_icu = "# {a, select, other {\n".repeat(2000);
-    let emphasis = "*a* ".repeat(64000);
-    let nested_emphasis = format!("{}{}", "*a ".repeat(20000), " b*".repeat(20000));
-    let nested_images = format!("{}{}", "![".repeat(20000), "](x)".repeat(20000));
-    for input in [
-        &unclosed_icu,
-        &unclosed_emphasized_icu,
-        &unterminated_titles,
-        &unterminated_icu_titles,
-        &unclosed_destinations,
-        &unclosed_heading_icu,
-        &emphasis,
-        &nested_emphasis,
-        &nested_images,
-    ] {
+    for input in runaway_inputs() {
         for blocks in [false, true] {
-            let budget = Budget::new(5_000_000, 10_000);
-            assert_parse_within(input, blocks, &budget, BudgetExceeded::Steps);
+            let budget = Budget::new(5_000_000, Budget::MAX_DEPTH);
+            assert_parse_within(&input, blocks, &budget, BudgetExceeded::Steps);
             assert_eq!(budget.remaining_steps(), 0);
         }
     }
@@ -107,21 +128,55 @@ fn runaway_inputs_end_within_the_step_budget() {
 
 #[test]
 fn deep_nesting_ends_within_the_depth_budget() {
-    let nested_plurals = format!(
-        "{}x{}",
-        "{n, plural, other {".repeat(100_000),
-        "}}".repeat(100_000)
-    );
-    let unclosed_selects = "{a, select, other {".repeat(100_000);
-    let nested_links = format!(
-        "{}x{}",
-        "[{a, select, other {".repeat(100_000),
-        "}}](b)".repeat(100_000)
-    );
-    for input in [&nested_plurals, &unclosed_selects, &nested_links] {
+    for input in deeply_nested_inputs() {
         for blocks in [false, true] {
-            let budget = Budget::new(u64::MAX, 1000);
-            assert_parse_within(input, blocks, &budget, BudgetExceeded::Depth);
+            let budget = Budget::new(u64::MAX, 100);
+            assert_parse_within(&input, blocks, &budget, BudgetExceeded::Depth);
         }
     }
+}
+
+#[test]
+fn depth_is_limited_to_the_maximum_depth() {
+    assert_eq!(
+        Budget::new(u64::MAX, usize::MAX).max_depth(),
+        Budget::MAX_DEPTH
+    );
+    assert_eq!(Budget::unlimited().max_depth(), Budget::MAX_DEPTH);
+    for input in deeply_nested_inputs() {
+        let budget = Budget::unlimited();
+        assert_parse_within(&input, false, &budget, BudgetExceeded::Depth);
+    }
+}
+
+#[test]
+fn budgeted_parses_fit_in_a_small_stack() {
+    on_small_stack(|| {
+        for input in runaway_inputs().iter().chain(&deeply_nested_inputs()) {
+            for blocks in [false, true] {
+                let budget = Budget::new(5_000_000, usize::MAX);
+                assert!(parse_intl_message_with_budget(input, blocks, &budget).is_err());
+            }
+        }
+
+        // The most deeply nested messages that a budget allows are parsed and dropped within the
+        // same stack.
+        for blocks in [false, true] {
+            for nesting in 1.. {
+                let input = format!(
+                    "{}x{}",
+                    "{n, plural, other {*".repeat(nesting),
+                    "*}}".repeat(nesting)
+                );
+                match parse_intl_message_with_budget(&input, blocks, &Budget::unlimited()) {
+                    Ok(document) => assert!(tree_depth(document.cst.syntax()) <= Budget::MAX_DEPTH),
+                    Err(error) => {
+                        assert_eq!(error, BudgetExceeded::Depth);
+                        assert!(nesting > 1);
+                        break;
+                    }
+                }
+            }
+        }
+    });
 }

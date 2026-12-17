@@ -14,6 +14,8 @@ pub struct SyntaxNodeHeader {
     pub text_offset: TextSize,
     /// Byte length of all text contained by this node.
     pub text_len: TextSize,
+    /// Number of node levels from this node down to its deepest descendant, counting this node.
+    pub depth: u32,
 }
 
 #[derive(Clone, Eq, PartialEq, Hash)]
@@ -36,11 +38,13 @@ impl SyntaxNode {
         // will have to go through this process to ensure the final node structure is valid.
         if kind.expects_inline_node_children() {
             let (text_len, children) = fixup_inline_content_children(children);
+            let child_depth = children.iter().map(element_depth).max().unwrap_or(0);
             Self(SliceWithHeader::new(
                 SyntaxNodeHeader {
                     kind,
                     text_offset,
                     text_len,
+                    depth: child_depth.saturating_add(1),
                 },
                 children,
             ))
@@ -49,19 +53,23 @@ impl SyntaxNode {
             // children when it gets read into the node header. Then, after the node is constructed,
             // we can assume the iterator has been exhausted and use the resulting `text_len` to set
             // the data for this node's header directly.
-            let children = children
-                .into_iter()
-                .inspect(|child| text_len += child.text_len());
+            let mut child_depth = 0;
+            let children = children.into_iter().inspect(|child| {
+                text_len += child.text_len();
+                child_depth = child_depth.max(element_depth(child));
+            });
             let mut data = SliceWithHeader::new::<Arc<_>, _>(
                 SyntaxNodeHeader {
                     kind,
                     text_offset,
                     text_len: 0,
+                    depth: 0,
                 },
                 children,
             );
             let header = &mut Arc::get_mut(&mut data).unwrap().header;
             header.text_len = text_len;
+            header.depth = child_depth.saturating_add(1);
             Self(data)
         }
     }
@@ -82,6 +90,12 @@ impl SyntaxNode {
 
     pub fn kind(&self) -> SyntaxKind {
         self.0.header.kind
+    }
+
+    /// Returns the number of node levels from this node down to its deepest descendant, counting
+    /// this node itself.
+    pub fn depth(&self) -> usize {
+        self.0.header.depth as usize
     }
 
     /// Adds `len` to the length of this node and of each node on the way down to `token`, after
@@ -184,6 +198,13 @@ impl EqIgnoreSpan for SyntaxNode {
             .iter()
             .zip(rhs_children.iter())
             .all(|(a, b)| a.eq_ignore_span(b))
+    }
+}
+
+fn element_depth(element: &SyntaxElement) -> u32 {
+    match element {
+        SyntaxElement::Node(node) => node.0.header.depth,
+        _ => 0,
     }
 }
 

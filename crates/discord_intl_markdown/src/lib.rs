@@ -68,17 +68,7 @@ pub fn parse_intl_message_with_budget(
 
 /// Returns the number of node levels in the tree under `root`, counting `root` itself.
 pub fn tree_depth(root: &SyntaxNode) -> usize {
-    let mut max_depth = 0;
-    let mut stack = vec![(root, 1)];
-    while let Some((node, depth)) = stack.pop() {
-        max_depth = max_depth.max(depth);
-        for child in node.children() {
-            if let Some(child) = child.as_node() {
-                stack.push((child, depth + 1));
-            }
-        }
-    }
-    max_depth
+    root.depth()
 }
 
 /// Return a new MarkdownDocument with the given content as the only value, treated as a raw string

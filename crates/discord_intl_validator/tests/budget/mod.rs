@@ -1,5 +1,5 @@
 use crate::harness;
-use discord_intl_database_core::{key_symbol, MessageValue};
+use discord_intl_database_core::{key_symbol, FilePosition, MessageValue, SourceOffsetList};
 use discord_intl_validator::{
     compare_message_values, compare_message_values_with_budget, validate_message_value,
     validate_message_value_with_budget, validate_translation_value,
@@ -102,17 +102,16 @@ fn budgets_end_at_the_last_step() {
 
 #[test]
 fn nested_plurals_are_charged_for_each_level() {
-    let nested = harness::raw_message(&nested_plurals(300));
+    let nested = harness::raw_message(&nested_plurals(20));
     let flat_content = "{count, plural, other {x}} ".repeat(nested.raw.len() / 27);
     let flat = harness::raw_message(&flat_content);
-    let budget = |message: &MessageValue| Budget::new(100 * message.raw.len() as u64, usize::MAX);
+    let steps = |message: &MessageValue| {
+        steps_used(|budget| {
+            validate_message_value_with_budget(message, key_symbol("en-US"), budget).unwrap();
+        })
+    };
 
-    assert!(validate_message_value_with_budget(&flat, key_symbol("en-US"), &budget(&flat)).is_ok());
-    assert_eq!(
-        validate_message_value_with_budget(&nested, key_symbol("en-US"), &budget(&nested))
-            .map(drop),
-        Err(BudgetExceeded::Steps)
-    );
+    assert!(steps(&nested) >= steps(&flat) + 10 * nested.raw.len() as u64);
 }
 
 #[test]
@@ -168,4 +167,55 @@ fn exceeded_budgets_stay_exceeded() {
         compare_message_values_with_budget(&message, &message, &budget).map(drop),
         Err(BudgetExceeded::Steps)
     );
+}
+
+#[test]
+fn budgeted_checks_fit_in_a_small_stack() {
+    let check = || {
+        let source = harness::raw_message(MESSAGES[3]);
+        let runaway = [
+            "{count, plural, other {".repeat(100_000),
+            format!("{}{}", "![".repeat(20000), "](x)".repeat(20000)),
+        ];
+        for content in &runaway {
+            let budget = Budget::new(5_000_000, usize::MAX);
+            let message = MessageValue::from_raw_with_budget(
+                content,
+                FilePosition::fake_default(),
+                SourceOffsetList::default(),
+                &budget,
+            );
+            assert_eq!(message.err(), Some(BudgetExceeded::Depth));
+        }
+
+        // The most deeply nested messages that a budget allows are created, checked and dropped
+        // within the same stack.
+        for nesting in 1.. {
+            let content = format!(
+                "{}x{}",
+                "{count, plural, other {*".repeat(nesting),
+                "*}}".repeat(nesting)
+            );
+            let budget = Budget::unlimited();
+            let Ok(message) = MessageValue::from_raw_with_budget(
+                &content,
+                FilePosition::fake_default(),
+                SourceOffsetList::default(),
+                &budget,
+            ) else {
+                assert!(nesting > 1);
+                break;
+            };
+            validate_message_value_with_budget(&message, key_symbol("en-US"), &budget).unwrap();
+            validate_translation_value_with_budget(&message, "en-US", &budget).unwrap();
+            compare_message_values_with_budget(&source, &message, &budget).unwrap();
+            compare_message_values_with_budget(&message, &message, &budget).unwrap();
+        }
+    };
+    std::thread::Builder::new()
+        .stack_size(512 * 1024)
+        .spawn(check)
+        .unwrap()
+        .join()
+        .unwrap();
 }
