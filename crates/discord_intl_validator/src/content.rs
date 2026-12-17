@@ -38,9 +38,9 @@ pub fn validate_message_value(message: &MessageValue, locale: KeySymbol) -> Vec<
     diagnostics
 }
 
-/// Validate `message` with the stricter correctness rules for content that is checked before it
-/// ships as a translation, such as braces that fail to parse as ICU. These rules are not part of
-/// [validate_message_value].
+/// Validate `message` with the stricter correctness rules, such as braces that fail to parse as
+/// ICU. These rules are not part of [validate_message_value], but [crate::validate_message] runs
+/// both.
 ///
 /// `locale` is the locale the message is written in, used as given to look up plural rules.
 /// Diagnostics are returned grouped by rule, in a stable order.

@@ -1,5 +1,8 @@
 use crate::harness;
-use discord_intl_validator::{validate_translation_value, DiagnosticName, TextRange};
+use discord_intl_database_core::{key_symbol, Message, MessageMeta};
+use discord_intl_validator::{
+    validate_message, validate_translation_value, DiagnosticName, TextRange,
+};
 
 fn validate(locale: &str, content: &str) -> Vec<(DiagnosticName, TextRange, String)> {
     harness::summarize(&validate_translation_value(
@@ -67,4 +70,26 @@ fn the_locale_is_used_as_given() {
             "Invalid ordinal selector for the locale".into()
         )]
     );
+}
+
+#[test]
+fn validate_message_includes_the_rules_for_each_locale() {
+    let key = "MESSAGE_KEY";
+    let content = "{n, selectordinal, few {#} other {#}}";
+    let mut message = Message::from_definition(
+        key_symbol(key),
+        harness::define_single_message(key, content),
+        key_symbol("en-US"),
+        MessageMeta::default(),
+    );
+    message.set_translation(
+        key_symbol("fr"),
+        harness::define_single_message(key, content),
+    );
+    let reported: Vec<_> = validate_message(&message)
+        .into_iter()
+        .filter(|d| d.name == DiagnosticName::NoInvalidOrdinalSelector)
+        .map(|d| d.locale.to_string())
+        .collect();
+    assert_eq!(reported, vec!["fr"]);
 }

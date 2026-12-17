@@ -70,7 +70,8 @@ fn is_assignable_variable_type(
 }
 
 /// Validate the content of a message across all of its translations, returning
-/// a full set of diagnostics with information about each one.
+/// a full set of diagnostics with information about each one. Each value is
+/// checked with both [validate_message_value] and [validate_translation_value].
 ///
 /// Only normal messages can be validated, since validation implies some source
 /// of truth (a definition) to check against. Undefined messages can still have
@@ -117,6 +118,11 @@ fn validate_message_inner(message: &Message, validate_values: bool) -> Vec<Messa
         if validate_values {
             diagnostics.extend_from_value_diagnostics(
                 validate_message_value(translation, *locale),
+                translation,
+                *locale,
+            );
+            diagnostics.extend_from_value_diagnostics(
+                validate_translation_value(translation, locale),
                 translation,
                 *locale,
             );

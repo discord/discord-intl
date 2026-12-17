@@ -152,6 +152,71 @@ const NoVariableTypeMismatches = createNativeRule({
   },
 });
 
+const NoUnescapedIcuBraces = createNativeRule({
+  diagnosticName: 'NoUnescapedIcuBraces',
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Disallow braces that fail to parse as an ICU expression, which render as literal text',
+      category: 'Correctness',
+    },
+  },
+});
+const NoMissingSelectOrdinalOther = createNativeRule({
+  diagnosticName: 'NoMissingSelectOrdinalOther',
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Require that `selectordinal` ICU expressions have an `other` selector',
+      category: 'Correctness',
+    },
+  },
+});
+const NoRepeatedSelectOptions = createNativeRule({
+  diagnosticName: 'NoRepeatedSelectOptions',
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Disallow selectors that repeat an earlier selector in `select` and `selectordinal` expressions',
+      category: 'Correctness',
+    },
+  },
+});
+const NoInvalidOrdinalSelector = createNativeRule({
+  diagnosticName: 'NoInvalidOrdinalSelector',
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Disallow `selectordinal` selectors that are not ordinal categories in the locale of the message',
+      category: 'Correctness',
+    },
+  },
+});
+const NoUnknownOrdinalLocale = createNativeRule({
+  diagnosticName: 'NoUnknownOrdinalLocale',
+  meta: {
+    type: 'problem',
+    docs: {
+      description:
+        'Report `selectordinal` selectors in locales without known ordinal rules, since they cannot be checked',
+      category: 'Correctness',
+    },
+  },
+});
+const NoNonCanonicalExactSelectors = createNativeRule({
+  diagnosticName: 'NoNonCanonicalExactSelectors',
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Require exact selectors such as `=1` to be written as canonical integers',
+      category: 'Correctness',
+    },
+  },
+});
+
 module.exports = {
   NoAvoidableExactPlurals,
   NoDuplicateMessageKeys,
@@ -165,5 +230,11 @@ module.exports = {
   NoUnnecessaryPlural,
   NoUnsafeVariableSyntax,
   NoVariableTypeMismatches,
+  NoUnescapedIcuBraces,
+  NoMissingSelectOrdinalOther,
+  NoRepeatedSelectOptions,
+  NoInvalidOrdinalSelector,
+  NoUnknownOrdinalLocale,
+  NoNonCanonicalExactSelectors,
   createNativeRule,
 };

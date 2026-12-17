@@ -13,6 +13,12 @@ module.exports = {
     'no-unnecessary-plural': NativeRules.NoUnnecessaryPlural,
     'no-unsafe-variable-syntax': NativeRules.NoUnsafeVariableSyntax,
     'no-variable-type-mismatches': NativeRules.NoVariableTypeMismatches,
+    'no-unescaped-icu-braces': NativeRules.NoUnescapedIcuBraces,
+    'no-missing-select-ordinal-other': NativeRules.NoMissingSelectOrdinalOther,
+    'no-repeated-select-options': NativeRules.NoRepeatedSelectOptions,
+    'no-invalid-ordinal-selector': NativeRules.NoInvalidOrdinalSelector,
+    'no-unknown-ordinal-locale': NativeRules.NoUnknownOrdinalLocale,
+    'no-non-canonical-exact-selectors': NativeRules.NoNonCanonicalExactSelectors,
 
     'use-static-access': require('./rules/use-static-access'),
     'no-opaque-messages-objects': require('./rules/no-opaque-messages-objects'),
@@ -36,6 +42,14 @@ module.exports = {
         '@discord/discord-intl/no-unnecessary-plural': 'error',
         '@discord/discord-intl/no-unsafe-variable-syntax': 'error',
         '@discord/discord-intl/no-variable-type-mismatches': 'error',
+        '@discord/discord-intl/no-unescaped-icu-braces': 'error',
+        '@discord/discord-intl/no-missing-select-ordinal-other': 'error',
+        '@discord/discord-intl/no-repeated-select-options': 'error',
+        '@discord/discord-intl/no-invalid-ordinal-selector': 'error',
+        // Only reports when the definitions locale has no ordinal rules, which editing the message
+        // cannot fix.
+        // '@discord/discord-intl/no-unknown-ordinal-locale': 'error',
+        '@discord/discord-intl/no-non-canonical-exact-selectors': 'error',
 
         // JS rules
         '@discord/discord-intl/use-static-access': 'error',
