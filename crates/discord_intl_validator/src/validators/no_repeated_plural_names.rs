@@ -10,7 +10,7 @@ use discord_intl_markdown_syntax::{Syntax, SyntaxToken};
 pub struct NoRepeatedPluralNames {
     diagnostics: Vec<ValueDiagnostic>,
     current_plural_name_stack: Vec<SyntaxToken>,
-    plural_arm_depth: u8,
+    plural_arm_depth: usize,
 }
 
 impl NoRepeatedPluralNames {

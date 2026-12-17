@@ -103,3 +103,18 @@ fn select_is_not_plural() {
 
     assert_eq!(diagnostics.len(), 0);
 }
+
+#[test]
+fn deeply_nested_plural_arms() {
+    let content = format!(
+        "{}{{count}}{}",
+        "{count, plural, other {".repeat(300),
+        "}}".repeat(300)
+    );
+    let message = harness::raw_message(&content);
+    let diagnostics =
+        harness::validate_with(&message, NoRepeatedPluralNames::new("en-US".into())).unwrap();
+    let start = 300 * "{count, plural, other {".len();
+    assert_eq!(diagnostics.len(), 1);
+    assert_has_diagnostic!(diagnostics, (start, start + "{count}".len()));
+}
