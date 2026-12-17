@@ -69,3 +69,23 @@ fn multiple_identical() {
     let fixed = apply_fixes(message, &diagnostics[0].fixes);
     assert_eq!("Hello {count, number} item", fixed);
 }
+
+#[test]
+fn nested_pounds_keep_their_own_value() {
+    let message = "{count, plural, other {# in {place, selectordinal, one {#st} other {#th}}}}";
+    let diagnostics = validate(message);
+
+    assert_eq!(diagnostics.len(), 1);
+    let fixed = apply_fixes(message, &diagnostics[0].fixes);
+    assert_eq!(
+        "{count, number} in {place, selectordinal, one {#st} other {#th}}",
+        fixed
+    );
+
+    let message = "{count, plural, other {{total, plural, one {# of #} other {# of #}}}}";
+    let diagnostics = validate(message);
+    assert_eq!(diagnostics.len(), 2);
+    for diagnostic in diagnostics {
+        assert!(!apply_fixes(message, &diagnostic.fixes).contains("{count, number}"));
+    }
+}

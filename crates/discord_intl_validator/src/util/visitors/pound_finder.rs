@@ -1,4 +1,4 @@
-use discord_intl_markdown::{IcuPlural, IcuPound, Visit};
+use discord_intl_markdown::{IcuPlural, IcuPound, IcuSelectOrdinal, Visit};
 
 pub struct IcuPoundFinder {
     pound_instances: Vec<IcuPound>,
@@ -25,8 +25,8 @@ impl Visit for IcuPoundFinder {
         self.pound_instances.push(node.clone());
     }
 
-    fn visit_icu_plural(&mut self, _node: &IcuPlural) {
-        // Skip any nested plurals, since that resets the # context.
-        return;
-    }
+    // Nested plurals and ordinals set their own value for `#`, so their pounds are skipped.
+    fn visit_icu_plural(&mut self, _node: &IcuPlural) {}
+
+    fn visit_icu_select_ordinal(&mut self, _node: &IcuSelectOrdinal) {}
 }

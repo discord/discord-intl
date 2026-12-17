@@ -76,3 +76,16 @@ fn multiple_exact_selectors_with_pound_cannot_be_fixed() {
     assert_has_diagnostic!(diagnostics, (1, 61));
     assert!(diagnostics[0].fixes.is_empty());
 }
+
+#[test]
+fn nested_ordinal_pound_allows_select() {
+    let message = "{n, plural, =0 {none} =1 {{place, selectordinal, other {#th}}}}";
+    let diagnostics = validate(message);
+
+    assert_eq!(diagnostics.len(), 1);
+    let fixed = apply_fixes(message, &diagnostics[0].fixes);
+    assert_eq!(
+        "{n, select, 0 {none} 1 {{place, selectordinal, other {#th}}}}",
+        fixed
+    );
+}
