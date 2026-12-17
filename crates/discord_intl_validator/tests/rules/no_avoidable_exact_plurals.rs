@@ -1,6 +1,6 @@
 use crate::harness;
 use discord_intl_validator::validators::NoAvoidableExactPlurals;
-use discord_intl_validator::{DiagnosticName, ValueDiagnostic};
+use discord_intl_validator::{apply_fixes, DiagnosticName, ValueDiagnostic};
 
 fn validate(content: &str, locale: &str) -> Vec<ValueDiagnostic> {
     let message = harness::define_single_message("MESSAGE_KEY", content);
@@ -246,4 +246,35 @@ fn nested_plurals_are_visited_once() {
         .collect::<std::collections::HashSet<_>>();
     assert_eq!(spans.len(), depth);
     assert!(start.elapsed() < std::time::Duration::from_secs(2));
+}
+
+#[test]
+fn literal_must_be_a_whole_number() {
+    let fixed = |content: &str| {
+        validate(content, "en-US")
+            .iter()
+            .map(|diagnostic| apply_fixes(content, &diagnostic.fixes))
+            .collect::<Vec<_>>()
+    };
+
+    assert_eq!(
+        fixed("{n, plural, one {1 item} other {# items}}"),
+        vec!["{n, plural, one {# item} other {# items}}"]
+    );
+    assert_eq!(
+        fixed("{n, plural, one {1} other {# items}}"),
+        vec!["{n, plural, one {#} other {# items}}"]
+    );
+    assert_eq!(
+        fixed("{n, plural, =1 {1, maybe} other {# items}}"),
+        vec!["{n, plural, one {#, maybe} other {# items}}"]
+    );
+    for content in [
+        "{n, plural, one {10 items} other {# items}}",
+        "{n, plural, one {1.5 items} other {# items}}",
+        "{n, plural, one {1,000 items} other {# items}}",
+        "{n, plural, =1 {10 items} other {# items}}",
+    ] {
+        assert_eq!(validate(content, "en-US").len(), 0, "{content}");
+    }
 }

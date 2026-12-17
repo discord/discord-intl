@@ -286,15 +286,31 @@ impl Visit for PluralArmLiteralScan {
     }
 }
 
-/// Returns the source position of the `expected` text if it appears at the very start of the given
-/// node's contained text.
+/// Returns the source position of the `expected` number if it stands on its own at the very start
+/// of the given node's contained text, like the `1` in `1 item`, but not in `10 items`, `1.5 items`
+/// or `1st`.
 fn find_literal_number_at_start_of_content(node: &SyntaxNode, expected: &str) -> Option<TextRange> {
-    let first_child = node.iter_tokens().next()?;
-    if first_child.text().starts_with(expected) {
-        let mut position = first_child.source_position();
-        position.1 = position.0 + expected.len();
-        Some(position)
+    let mut tokens = node.iter_tokens();
+    let first_child = tokens.next()?;
+    let rest = first_child.text().strip_prefix(expected)?;
+    // Trivia after the first token is whitespace, which ends the number.
+    let has_trailing_trivia = !first_child.full_text().ends_with(first_child.text());
+    let following: Vec<char> = if !rest.is_empty() || has_trailing_trivia {
+        rest.chars().take(2).collect()
     } else {
-        None
+        tokens
+            .next()
+            .map_or(vec![], |token| token.full_text().chars().take(2).collect())
+    };
+    let continues_number = match following.as_slice() {
+        [next, ..] if next.is_alphanumeric() || *next == '_' => true,
+        ['.' | ',', next, ..] => next.is_ascii_digit(),
+        _ => false,
+    };
+    if continues_number {
+        return None;
     }
+    let mut position = first_child.source_position();
+    position.1 = position.0 + expected.len();
+    Some(position)
 }
