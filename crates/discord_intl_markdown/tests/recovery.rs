@@ -75,3 +75,17 @@ fn icu_exact_selectors_at_eof_do_not_read_past_eof() {
         );
     }
 }
+
+#[test]
+fn unclosed_icu_in_atx_heading_ends_at_eof() {
+    for (input, html) in [
+        ("# {", "<h1>{</h1>"),
+        ("a\n\n# {", "<p>a</p>\n<h1>{</h1>"),
+        ("# {\n=", "<h1>{\n=</h1>"),
+        ("# {\n\n ", "<h1>{\n\n</h1>"),
+        ("# {\n \n\t", "<h1>{\n\n</h1>"),
+    ] {
+        let actual = parse_intl_message(input, true).as_compiled();
+        assert_eq!(format::to_html(&actual), html, "{input:?}");
+    }
+}

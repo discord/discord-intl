@@ -390,8 +390,8 @@ impl<'a> BlockParser<'a> {
         // Check for ICU content inside the heading and consume lines until it is fully closed
         // before attempting to find the end of the inline content. If a line ends in an ICU
         // context, the next line must by definition start in the same context, so that does not
-        // need to be checked here.
-        while self.current_line().ends_inside_icu_context() {
+        // need to be checked here. An unclosed ICU ends the heading at the last line of input.
+        while self.current_line().ends_inside_icu_context() && self.lines.len() > 1 {
             self.advance();
         }
 
@@ -406,12 +406,9 @@ impl<'a> BlockParser<'a> {
             .peekable();
 
         // Get the index after the first non-whitespace character as the fallback for the end of the
-        // inline content.
-        let mut inline_end = end_iter
-            .peek()
-            .map_or(self.current_line().line_length, |(index, c)| {
-                index + c.len_utf8()
-            });
+        // inline content. A line with no content, such as the blank last line of an unclosed ICU,
+        // ends at the start of its content.
+        let mut inline_end = end_iter.peek().map_or(0, |(index, c)| index + c.len_utf8());
 
         // Then, if that next one is a hash, collect all the following hashes, then check that the
         // character after that is another space to signify it as the closing hash sequence.
