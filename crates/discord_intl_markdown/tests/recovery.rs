@@ -61,3 +61,17 @@ fn unclosed_inline_spans_end_at_setext_heading_content() {
         assert_eq!(format::to_html(&actual), html, "{input:?}");
     }
 }
+
+#[test]
+fn icu_exact_selectors_at_eof_do_not_read_past_eof() {
+    for input in ["{=", "{\n=", "{a, plural, =", "{a, plural, =-"] {
+        let inline = parse_intl_message(input, false).as_compiled();
+        assert_eq!(format::to_html(&inline), input, "{input:?}");
+        let block = parse_intl_message(input, true).as_compiled();
+        assert_eq!(
+            format::to_html(&block),
+            format!("<p>{input}</p>"),
+            "{input:?}"
+        );
+    }
+}

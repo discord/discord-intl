@@ -886,9 +886,10 @@ impl Lexer {
             return SyntaxKind::EQUAL;
         }
 
-        if !self.current().is_ascii_digit() {
+        // `peek_at(0)` returns 0 at the end of the input, where `current` would panic.
+        if !self.peek_at(0).is_ascii_digit() {
             // Allow negative numbers using a `-` prefix.
-            if self.current() == b'-' && self.peek().is_ascii_digit() {
+            if self.peek_at(0) == b'-' && self.peek().is_ascii_digit() {
                 self.advance();
             } else {
                 return SyntaxKind::EQUAL;
