@@ -618,8 +618,14 @@ fn create_lines(text: &str) -> VecDeque<Line> {
                     newline_index = Some(index);
                     break;
                 }
-                b'{' => icu_brace_balance += 1,
-                b'}' => icu_brace_balance = icu_brace_balance.saturating_sub(1),
+                b'{' => {
+                    icu_brace_balance += 1;
+                    has_found_content = true;
+                }
+                b'}' => {
+                    icu_brace_balance = icu_brace_balance.saturating_sub(1);
+                    has_found_content = true;
+                }
                 _ => has_found_content = true,
             }
 

@@ -47,6 +47,19 @@ fn carriage_returns_after_whitespace_end_the_line() {
 }
 
 #[test]
+fn braces_at_the_start_of_a_line_are_content() {
+    for (input, html) in [
+        ("} \n=", "<h1>}</h1>"),
+        ("}  \n-", "<h2>}</h2>"),
+        ("}    x", "<p>}    x</p>"),
+        ("a\n\n{    x", "<p>a</p>\n<p>{    x</p>"),
+    ] {
+        let document = parse_intl_message(input, true);
+        assert_eq!(format::to_html(&document.as_compiled()), html, "{input:?}");
+    }
+}
+
+#[test]
 fn truncated_line_endings_and_autolinks_do_not_read_past_eof() {
     for input in ["Hello {name}\r", "Hello\r", "\r", "<bc", "<bc@", "<bc@d"] {
         for blocks in [false, true] {
