@@ -24,6 +24,7 @@ pub enum DiagnosticName {
     NoRepeatedSelectOptions,
     NoInvalidOrdinalSelector,
     NoUnknownOrdinalLocale,
+    NoNonCanonicalExactSelectors,
 }
 
 impl Display for DiagnosticName {
@@ -53,6 +54,7 @@ impl DiagnosticName {
             DiagnosticName::NoRepeatedSelectOptions => "NoRepeatedSelectOptions",
             DiagnosticName::NoInvalidOrdinalSelector => "NoInvalidOrdinalSelector",
             DiagnosticName::NoUnknownOrdinalLocale => "NoUnknownOrdinalLocale",
+            DiagnosticName::NoNonCanonicalExactSelectors => "NoNonCanonicalExactSelectors",
         }
     }
 }

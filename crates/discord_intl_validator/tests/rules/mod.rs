@@ -3,6 +3,7 @@ mod no_invalid_ordinal_selector;
 mod no_invalid_plural_selector;
 mod no_missing_plural_other;
 mod no_missing_select_ordinal_other;
+mod no_non_canonical_exact_selectors;
 mod no_non_exhaustive_plurals;
 mod no_repeated_plural_names;
 mod no_repeated_select_options;
