@@ -18,19 +18,29 @@ impl Validator for NoTrimmableWhitespace {
         let end_trimmed = content.trim_ascii_end();
 
         if start_trimmed != content || end_trimmed != content {
-            let mut fixes = vec![];
-            if start_trimmed != content {
-                fixes.push(
-                    DiagnosticFix::remove_text((0, content.len() - start_trimmed.len()))
-                        .with_suggestion("Remove whitespace at the start of the message"),
+            let mut start_fix = None;
+            let mut end_fix = None;
+            if start_trimmed.is_empty() {
+                start_fix = Some(
+                    DiagnosticFix::remove_text((0, content.len()))
+                        .with_suggestion("Remove the whitespace-only content of the message"),
                 );
+            } else {
+                if start_trimmed != content {
+                    start_fix = Some(
+                        DiagnosticFix::remove_text((0, content.len() - start_trimmed.len()))
+                            .with_suggestion("Remove whitespace at the start of the message"),
+                    );
+                }
+                if end_trimmed != content {
+                    end_fix = Some(
+                        DiagnosticFix::remove_text((end_trimmed.len(), content.len()))
+                            .with_suggestion("Remove whitespace at the end of the message"),
+                    );
+                }
             }
-            if end_trimmed != content {
-                fixes.push(
-                    DiagnosticFix::remove_text((end_trimmed.len(), content.len()))
-                        .with_suggestion("Remove whitespace at the end of the message"),
-                );
-            }
+
+            let fixes = [start_fix, end_fix].into_iter().flatten().collect();
 
             diagnostics.push(ValueDiagnostic {
                 name: DiagnosticName::NoTrimmableWhitespace,
