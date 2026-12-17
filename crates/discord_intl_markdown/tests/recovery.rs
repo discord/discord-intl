@@ -142,6 +142,30 @@ fn icu_styles_end_at_the_end_of_their_block() {
 }
 
 #[test]
+fn ampersands_at_eof_stay_literal() {
+    for input in [
+        "&",
+        "a &",
+        "a &amp",
+        "&a1",
+        "# a &",
+        "[a](&",
+        "{a, select, other {&",
+    ] {
+        let escaped = input.replace('&', "\\&");
+        for blocks in [false, true] {
+            let actual = parse_intl_message(input, blocks).as_compiled();
+            let expected = parse_intl_message(&escaped, blocks).as_compiled();
+            assert_eq!(
+                format::to_html(&actual),
+                format::to_html(&expected),
+                "{input:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn line_breaks_before_link_destinations_stay_out_of_the_resource() {
     for (input, same_as) in [
         ("[a](\nhttps://x.com)", "[a](https://x.com)"),

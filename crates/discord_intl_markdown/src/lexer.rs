@@ -729,19 +729,12 @@ impl Lexer {
     /// the kind. Note that this does _not_ check if the reference is an actual
     /// known HTML entity, only if it matches the appropriate syntax.
     fn consume_html_entity_reference(&mut self, checkpoint: LexerCheckpoint) -> SyntaxKind {
-        while self.current().is_ascii_alphanumeric() {
+        while !self.is_eof() && self.current().is_ascii_alphanumeric() {
             self.advance();
-            if self.is_eof() {
-                self.rewind(checkpoint);
-                return SyntaxKind::AMPER;
-            }
         }
 
-        if self.current() == b';' {
-            self.advance();
-            if is_valid_html_entity(self.current_slice()) {
-                return SyntaxKind::HTML_ENTITY;
-            }
+        if self.advance_if(b';') && is_valid_html_entity(self.current_slice()) {
+            return SyntaxKind::HTML_ENTITY;
         }
 
         self.rewind(checkpoint);
