@@ -1,7 +1,8 @@
 #[cfg(test)]
 mod harness {
     use discord_intl_database_core::{
-        key_symbol, KeySymbolMap, MessageDefinitionSource, MessageTranslationSource, MessageValue,
+        key_symbol, FilePosition, KeySymbolMap, MessageDefinitionSource, MessageTranslationSource,
+        MessageValue, SourceOffsetList,
     };
     use discord_intl_database_js_source::JsMessageSource;
     use discord_intl_database_json_source::JsonMessageSource;
@@ -48,6 +49,31 @@ mod harness {
         );
         let key = key_symbol(key);
         messages.remove(&key).unwrap()
+    }
+
+    /// A message with `content` as its raw text, parsed the same way as any other message.
+    #[allow(unused)]
+    pub fn raw_message(content: &str) -> MessageValue {
+        MessageValue::from_raw(
+            content,
+            FilePosition::fake_default(),
+            SourceOffsetList::default(),
+        )
+    }
+
+    /// The name, span and description of each diagnostic, for comparing with expected results.
+    #[allow(unused)]
+    pub fn summarize(diagnostics: &[ValueDiagnostic]) -> Vec<(DiagnosticName, TextRange, String)> {
+        diagnostics
+            .iter()
+            .map(|diagnostic| {
+                (
+                    diagnostic.name,
+                    diagnostic.span.expect("diagnostic span"),
+                    diagnostic.description.clone(),
+                )
+            })
+            .collect()
     }
 
     pub fn has_matching_diagnostic(

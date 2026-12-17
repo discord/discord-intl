@@ -5,7 +5,7 @@ use std::collections::HashSet;
 use discord_intl_database_core::{KeySymbolSet, Message, MessageVariableType};
 
 pub use crate::category::DiagnosticCategory;
-pub use crate::content::validate_message_value;
+pub use crate::content::{validate_message_value, validate_translation_value};
 pub use crate::diagnostic::{
     DiagnosticName, MessageDiagnostic, MessageDiagnosticsBuilder, TextRange, ValueDiagnostic,
 };

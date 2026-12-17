@@ -19,6 +19,7 @@ pub enum DiagnosticName {
     NoNonExhaustivePlurals,
     NoUnnecessaryPlural,
     NoVariableTypeMismatches,
+    NoUnescapedIcuBraces,
 }
 
 impl Display for DiagnosticName {
@@ -43,6 +44,7 @@ impl DiagnosticName {
             DiagnosticName::NoNonExhaustivePlurals => "NoNonExhaustivePlurals",
             DiagnosticName::NoUnnecessaryPlural => "NoUnnecessaryPlural",
             DiagnosticName::NoVariableTypeMismatches => "NoVariableTypeMismatches",
+            DiagnosticName::NoUnescapedIcuBraces => "NoUnescapedIcuBraces",
         }
     }
 }
