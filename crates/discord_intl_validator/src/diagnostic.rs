@@ -25,6 +25,13 @@ pub enum DiagnosticName {
     NoInvalidOrdinalSelector,
     NoUnknownOrdinalLocale,
     NoNonCanonicalExactSelectors,
+    NoDroppedSourceVariables,
+    NoUnknownTranslationVariables,
+    NoChangedDateTimeStyles,
+    NoChangedNumberStyles,
+    NoDroppedHooksOrLinks,
+    NoUnknownHooksOrLinks,
+    NoChangedSelectArms,
 }
 
 impl Display for DiagnosticName {
@@ -55,6 +62,13 @@ impl DiagnosticName {
             DiagnosticName::NoInvalidOrdinalSelector => "NoInvalidOrdinalSelector",
             DiagnosticName::NoUnknownOrdinalLocale => "NoUnknownOrdinalLocale",
             DiagnosticName::NoNonCanonicalExactSelectors => "NoNonCanonicalExactSelectors",
+            DiagnosticName::NoDroppedSourceVariables => "NoDroppedSourceVariables",
+            DiagnosticName::NoUnknownTranslationVariables => "NoUnknownTranslationVariables",
+            DiagnosticName::NoChangedDateTimeStyles => "NoChangedDateTimeStyles",
+            DiagnosticName::NoChangedNumberStyles => "NoChangedNumberStyles",
+            DiagnosticName::NoDroppedHooksOrLinks => "NoDroppedHooksOrLinks",
+            DiagnosticName::NoUnknownHooksOrLinks => "NoUnknownHooksOrLinks",
+            DiagnosticName::NoChangedSelectArms => "NoChangedSelectArms",
         }
     }
 }

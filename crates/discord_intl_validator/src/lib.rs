@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use discord_intl_database_core::{KeySymbolSet, Message, MessageVariableType};
 
 pub use crate::category::DiagnosticCategory;
+pub use crate::comparison::{compare_message_values, ComparisonDiagnostic};
 pub use crate::content::{validate_message_value, validate_translation_value};
 pub use crate::diagnostic::{
     DiagnosticName, MessageDiagnostic, MessageDiagnosticsBuilder, TextRange, ValueDiagnostic,
@@ -13,6 +14,7 @@ pub use crate::fix::{apply_fixes, DiagnosticFix};
 pub use crate::util::plural_rules::get_valid_ordinal_selectors;
 
 mod category;
+mod comparison;
 mod content;
 mod diagnostic;
 mod fix;
