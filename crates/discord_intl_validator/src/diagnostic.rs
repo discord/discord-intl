@@ -20,6 +20,8 @@ pub enum DiagnosticName {
     NoUnnecessaryPlural,
     NoVariableTypeMismatches,
     NoUnescapedIcuBraces,
+    NoMissingSelectOrdinalOther,
+    NoRepeatedSelectOptions,
 }
 
 impl Display for DiagnosticName {
@@ -45,6 +47,8 @@ impl DiagnosticName {
             DiagnosticName::NoUnnecessaryPlural => "NoUnnecessaryPlural",
             DiagnosticName::NoVariableTypeMismatches => "NoVariableTypeMismatches",
             DiagnosticName::NoUnescapedIcuBraces => "NoUnescapedIcuBraces",
+            DiagnosticName::NoMissingSelectOrdinalOther => "NoMissingSelectOrdinalOther",
+            DiagnosticName::NoRepeatedSelectOptions => "NoRepeatedSelectOptions",
         }
     }
 }

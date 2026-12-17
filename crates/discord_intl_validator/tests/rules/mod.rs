@@ -1,8 +1,10 @@
 mod no_avoidable_exact_plurals;
 mod no_invalid_plural_selector;
 mod no_missing_plural_other;
+mod no_missing_select_ordinal_other;
 mod no_non_exhaustive_plurals;
 mod no_repeated_plural_names;
+mod no_repeated_select_options;
 mod no_trimmable_whitespace;
 mod no_unescaped_icu_braces;
 mod no_unnecessary_plural;

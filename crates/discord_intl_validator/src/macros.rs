@@ -1,7 +1,8 @@
 /// Create the boilerplate for a standard validation rule using `validate_cst`
 /// as the entrypoint for validating a message.
 macro_rules! cst_validation_rule {
-    ($name:ident) => {
+    ($(#[$attr:meta])* $name:ident) => {
+        $(#[$attr])*
         pub struct $name {
             context: crate::validators::validator::ValidatorContext,
         }

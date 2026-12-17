@@ -42,6 +42,8 @@ pub fn validate_translation_value(message: &MessageValue, locale: &str) -> Vec<V
     let locale = key_symbol(locale);
     let mut diagnostics: Vec<ValueDiagnostic> = vec![];
     run_validator!(NoUnescapedIcuBraces, locale, message, diagnostics);
+    run_validator!(NoMissingSelectOrdinalOther, locale, message, diagnostics);
+    run_validator!(NoRepeatedSelectOptions, locale, message, diagnostics);
 
     diagnostics
 }
