@@ -6,6 +6,7 @@ mod variables;
 use crate::diagnostic::{DiagnosticName, TextRange};
 use crate::DiagnosticCategory;
 use discord_intl_database_core::MessageValue;
+use discord_intl_markdown::{Budget, BudgetExceeded};
 
 /// A difference between a source message and its translation that changes how the translation
 /// can be used, located in either or both messages.
@@ -40,8 +41,31 @@ pub fn compare_message_values(
     source: &MessageValue,
     translation: &MessageValue,
 ) -> Vec<ComparisonDiagnostic> {
+    compare(source, translation)
+}
+
+/// Compare `translation` with its `source` message the same way as [compare_message_values],
+/// spending steps from `budget`.
+///
+/// Returns [BudgetExceeded] instead of diagnostics when the comparison needs more steps than
+/// remain, or when the syntax tree of either message is deeper than the budget's maximum depth.
+pub fn compare_message_values_with_budget(
+    source: &MessageValue,
+    translation: &MessageValue,
+    budget: &Budget,
+) -> Result<Vec<ComparisonDiagnostic>, BudgetExceeded> {
+    crate::budget::run(budget, &[source, translation], || {
+        compare(source, translation)
+    })
+}
+
+fn compare(source: &MessageValue, translation: &MessageValue) -> Vec<ComparisonDiagnostic> {
     let mut diagnostics = vec![];
     for rule in RULES {
+        // Each rule reads both messages at least once.
+        if !crate::budget::charge(1 + source.raw.len() + translation.raw.len()) {
+            break;
+        }
         rule(source, translation, &mut diagnostics);
     }
     diagnostics

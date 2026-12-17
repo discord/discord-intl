@@ -5,14 +5,21 @@ use std::collections::HashSet;
 use discord_intl_database_core::{KeySymbolSet, Message, MessageVariableType};
 
 pub use crate::category::DiagnosticCategory;
-pub use crate::comparison::{compare_message_values, ComparisonDiagnostic};
-pub use crate::content::{validate_message_value, validate_translation_value};
+pub use crate::comparison::{
+    compare_message_values, compare_message_values_with_budget, ComparisonDiagnostic,
+};
+pub use crate::content::{
+    validate_message_value, validate_message_value_with_budget, validate_translation_value,
+    validate_translation_value_with_budget,
+};
 pub use crate::diagnostic::{
     DiagnosticName, MessageDiagnostic, MessageDiagnosticsBuilder, TextRange, ValueDiagnostic,
 };
 pub use crate::fix::{apply_fixes, DiagnosticFix};
 pub use crate::util::plural_rules::get_valid_ordinal_selectors;
+pub use discord_intl_markdown::{Budget, BudgetExceeded};
 
+mod budget;
 mod category;
 mod comparison;
 mod content;

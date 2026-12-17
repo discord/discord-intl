@@ -1,11 +1,17 @@
 use discord_intl_database_core::{key_symbol, KeySymbol, MessageValue};
+use discord_intl_markdown::{Budget, BudgetExceeded};
 
+use crate::budget;
 use crate::diagnostic::ValueDiagnostic;
 use crate::validators;
 use crate::validators::validator::Validator;
 
 macro_rules! run_validator {
     ($name:ident, $locale:ident, $message:ident, $diagnostics:ident) => {{
+        // Each rule walks the message at least once. Work beyond that is charged by the rule.
+        if !budget::charge(1 + $message.raw.len()) {
+            return $diagnostics;
+        }
         let mut validator = validators::$name::new($locale);
         if let Some(result) = validator.validate_raw($message) {
             $diagnostics.extend(result);
@@ -49,4 +55,32 @@ pub fn validate_translation_value(message: &MessageValue, locale: &str) -> Vec<V
     run_validator!(NoNonCanonicalExactSelectors, locale, message, diagnostics);
 
     diagnostics
+}
+
+/// Validate `message` the same way as [validate_message_value], spending steps from `budget`.
+///
+/// Returns [BudgetExceeded] instead of diagnostics when the rules need more steps than remain, or
+/// when the syntax tree of `message` is deeper than the budget's maximum depth.
+pub fn validate_message_value_with_budget(
+    message: &MessageValue,
+    locale: KeySymbol,
+    budget: &Budget,
+) -> Result<Vec<ValueDiagnostic>, BudgetExceeded> {
+    budget::run(budget, &[message], || {
+        validate_message_value(message, locale)
+    })
+}
+
+/// Validate `message` the same way as [validate_translation_value], spending steps from `budget`.
+///
+/// Returns [BudgetExceeded] instead of diagnostics when the rules need more steps than remain, or
+/// when the syntax tree of `message` is deeper than the budget's maximum depth.
+pub fn validate_translation_value_with_budget(
+    message: &MessageValue,
+    locale: &str,
+    budget: &Budget,
+) -> Result<Vec<ValueDiagnostic>, BudgetExceeded> {
+    budget::run(budget, &[message], || {
+        validate_translation_value(message, locale)
+    })
 }

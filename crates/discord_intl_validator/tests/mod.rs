@@ -94,6 +94,7 @@ mod harness {
     }
 }
 
+mod budget;
 mod comparison;
 mod rules;
 mod translation;

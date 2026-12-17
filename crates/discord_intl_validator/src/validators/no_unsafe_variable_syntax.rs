@@ -29,6 +29,10 @@ impl Validator for NoUnsafeVariableSyntax {
         if diagnostics.is_empty() {
             return Some(diagnostics);
         }
+        // Checking the braces reads the message again, beyond the walk each rule is charged for.
+        if !crate::budget::charge(message.raw.len()) {
+            return Some(diagnostics);
+        }
         // A brace that failed to parse is retried with whatever text follows it, so removing
         // markers anywhere after it can complete an expression that did not parse before.
         let all_braces_parsed = !has_unparsed_braces(message.parsed.syntax());

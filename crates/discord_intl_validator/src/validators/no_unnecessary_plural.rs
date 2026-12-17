@@ -16,6 +16,11 @@ impl Visit for NoUnnecessaryPlural {
             AnyIcuExpression::IcuPlural(plural) => plural,
             _ => return,
         };
+        // Comparing the arms and finding pounds read the plural again, which for nested plurals
+        // grows faster than the size of the message.
+        if !crate::budget::charge(2 * node.syntax().text_len() as usize) {
+            return;
+        }
 
         // If the `other` arm isn't specified, it's technically an error, but we can't guarantee
         // that all cases will be covered, so the plural can't be undoubtably unnecessary.
