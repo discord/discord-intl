@@ -298,6 +298,10 @@ impl SyntaxToken {
     pub(super) fn raw_data(&self) -> Arc<SyntaxTokenData> {
         self.0.clone()
     }
+
+    pub(super) fn data_ptr(&self) -> *const SyntaxTokenData {
+        Arc::as_ptr(&self.0)
+    }
 }
 
 impl Deref for SyntaxToken {

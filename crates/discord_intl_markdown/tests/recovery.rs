@@ -182,6 +182,28 @@ fn icu_double_colons_at_eof_stay_literal() {
 }
 
 #[test]
+fn whitespace_inside_link_resources_counts_toward_the_link() {
+    for (input, html) in [
+        (
+            "*[a](b \"t\")* x",
+            "<em><a href=\"b\" title=\"t\">a</a></em> x",
+        ),
+        ("~[](b \"\")~ x", "<del><a href=\"b\"></a></del> x"),
+        ("*[a]( b )* x", "<em><a href=\"b\">a</a></em> x"),
+        ("*[a]({u} )* x", "<em><a href=\"{u}\">a</a></em> x"),
+        ("$[[](b \"\")](x)", "<a href=\"x\"><a href=\"b\"></a></a>"),
+    ] {
+        let document = parse_intl_message(input, false);
+        assert_eq!(format::to_html(&document.as_compiled()), html, "{input:?}");
+    }
+
+    let link = "[a](b \"t\" )";
+    let document = parse_intl_message(&format!("*{link}*"), false);
+    let node = find_node(document.cst.syntax(), SyntaxKind::LINK).unwrap();
+    assert_eq!(node.text_len() as usize, link.len());
+}
+
+#[test]
 fn line_breaks_before_link_destinations_stay_out_of_the_resource() {
     for (input, same_as) in [
         ("[a](\nhttps://x.com)", "[a](https://x.com)"),

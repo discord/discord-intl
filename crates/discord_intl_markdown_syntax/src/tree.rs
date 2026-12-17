@@ -176,7 +176,15 @@ impl TreeBuilder {
             match unsafe { self.last_token_data.as_mut() } {
                 Some(data) => {
                     data.append_trailing_trivia(trivia_text);
-                    self.text_offset += trivia_text.len()
+                    self.text_offset += trivia_text.len();
+                    // The token may already be inside a finished node, whose length has to grow
+                    // with it.
+                    if let Some(SyntaxElement::Node(node)) = self.children.last_mut() {
+                        node.extend_to_last_token(
+                            self.last_token_data,
+                            trivia_text.len() as TextSize,
+                        );
+                    }
                 }
                 None => self.prepend_leading_trivia(trivia_text),
             }

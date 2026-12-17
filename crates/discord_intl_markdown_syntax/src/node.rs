@@ -1,4 +1,5 @@
 use crate::iterators::SyntaxNodeTokenIter;
+use crate::token::SyntaxTokenData;
 use crate::traits::EqIgnoreSpan;
 use crate::{SyntaxElement, SyntaxKind, TextSize};
 use slice_dst::SliceWithHeader;
@@ -81,6 +82,44 @@ impl SyntaxNode {
 
     pub fn kind(&self) -> SyntaxKind {
         self.0.header.kind
+    }
+
+    /// Adds `len` to the length of this node and of each node on the way down to `token`, after
+    /// that many bytes of trailing trivia were appended to `token` while it was already inside a
+    /// finished node. Does nothing unless `token` is the last token of this node and none of the
+    /// nodes on the way are shared.
+    pub(crate) fn extend_to_last_token(&mut self, token: *const SyntaxTokenData, len: TextSize) {
+        let mut node = &*self;
+        loop {
+            if Arc::strong_count(&node.0) != 1 || Arc::weak_count(&node.0) != 0 {
+                return;
+            }
+            match node
+                .children()
+                .iter()
+                .rev()
+                .find(|child| can_hold_token(child))
+            {
+                Some(SyntaxElement::Node(child)) => node = child,
+                Some(SyntaxElement::Token(last)) if last.data_ptr() == token => break,
+                _ => return,
+            }
+        }
+
+        let mut node = self;
+        loop {
+            let data = Arc::get_mut(&mut node.0).expect("checked to be unique");
+            data.header.text_len += len;
+            match data
+                .slice
+                .iter_mut()
+                .rev()
+                .find(|child| can_hold_token(child))
+            {
+                Some(SyntaxElement::Node(child)) => node = child,
+                _ => break,
+            }
+        }
     }
 
     pub fn children(&self) -> &[SyntaxElement] {
@@ -192,4 +231,12 @@ where
     }
 
     (text_len, collected)
+}
+
+fn can_hold_token(element: &SyntaxElement) -> bool {
+    match element {
+        SyntaxElement::Node(node) => node.len() > 0,
+        SyntaxElement::Token(_) => true,
+        SyntaxElement::Empty => false,
+    }
 }
