@@ -16,7 +16,9 @@ pub use crate::diagnostic::{
     DiagnosticName, MessageDiagnostic, MessageDiagnosticsBuilder, TextRange, ValueDiagnostic,
 };
 pub use crate::fix::{apply_fixes, DiagnosticFix};
-pub use crate::util::plural_rules::get_valid_ordinal_selectors;
+pub use crate::util::plural_rules::{
+    get_valid_cardinal_selectors, get_valid_ordinal_selectors, plural_rules_locales,
+};
 pub use discord_intl_markdown::{Budget, BudgetExceeded};
 
 mod budget;

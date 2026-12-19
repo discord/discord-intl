@@ -20,6 +20,8 @@ pub struct ValidatorContext {
 }
 
 impl ValidatorContext {
+    /// A context for validating a message written in `locale`, a BCP-47 tag whose plural rules
+    /// are found as described in [crate::plural_rules_locales].
     pub fn new(locale: KeySymbol) -> Self {
         Self {
             locale,

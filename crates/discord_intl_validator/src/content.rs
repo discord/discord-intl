@@ -22,6 +22,10 @@ macro_rules! run_validator {
     }};
 }
 
+/// Validate `message` with the plural, whitespace and variable syntax rules.
+///
+/// `locale` is the BCP-47 tag of the locale the message is written in. Its plural rules are found
+/// as described in [crate::plural_rules_locales].
 pub fn validate_message_value(message: &MessageValue, locale: KeySymbol) -> Vec<ValueDiagnostic> {
     let mut diagnostics: Vec<ValueDiagnostic> = vec![];
     run_validator!(NoAvoidableExactPlurals, locale, message, diagnostics);
@@ -42,8 +46,8 @@ pub fn validate_message_value(message: &MessageValue, locale: KeySymbol) -> Vec<
 /// ICU. These rules are not part of [validate_message_value], but [crate::validate_message] runs
 /// both.
 ///
-/// `locale` is the locale the message is written in, used as given to look up plural rules.
-/// Diagnostics are returned grouped by rule, in a stable order.
+/// `locale` is the BCP-47 tag of the locale the message is written in. Its plural rules are found
+/// as described in [crate::plural_rules_locales]. Diagnostics are returned grouped by rule, in a stable order.
 pub fn validate_translation_value(message: &MessageValue, locale: &str) -> Vec<ValueDiagnostic> {
     let locale = key_symbol(locale);
     let mut diagnostics: Vec<ValueDiagnostic> = vec![];

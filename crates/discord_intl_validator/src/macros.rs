@@ -8,6 +8,8 @@ macro_rules! cst_validation_rule {
         }
 
         impl $name {
+            /// The rule for messages written in `locale`, a BCP-47 tag whose plural rules are
+            /// found as described in [crate::plural_rules_locales].
             pub fn new(locale: discord_intl_database_core::KeySymbol) -> Self {
                 Self {
                     context: crate::validators::validator::ValidatorContext::new(locale),
