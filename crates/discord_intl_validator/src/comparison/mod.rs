@@ -1,6 +1,7 @@
 mod hooks_and_links;
 mod select_arms;
 mod styles;
+mod variable_types;
 mod variables;
 
 use crate::diagnostic::{DiagnosticName, TextRange};
@@ -26,6 +27,7 @@ type ComparisonRule = fn(&MessageValue, &MessageValue, &mut Vec<ComparisonDiagno
 const RULES: &[ComparisonRule] = &[
     variables::no_dropped_source_variables,
     variables::no_unknown_translation_variables,
+    variable_types::no_variable_type_mismatches,
     styles::no_changed_date_time_styles,
     styles::no_changed_number_styles,
     hooks_and_links::no_dropped_hooks_or_links,
@@ -33,8 +35,9 @@ const RULES: &[ComparisonRule] = &[
     select_arms::no_changed_select_arms,
 ];
 
-/// Compare `translation` with its `source` message, reporting arguments, date, time and number
-/// styles, hooks, links and select or exact alternatives that the translation drops, changes or adds.
+/// Compare `translation` with its `source` message, reporting arguments, argument types, date, time
+/// and number styles, hooks, links and select or exact alternatives that the translation drops,
+/// changes or adds.
 ///
 /// Diagnostics are returned grouped by rule, in a stable order.
 pub fn compare_message_values(

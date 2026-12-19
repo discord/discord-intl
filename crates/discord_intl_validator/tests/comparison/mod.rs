@@ -231,3 +231,201 @@ fn select_and_exact_alternatives_must_match() {
         vec![changed_arms(None, Some((1, 21)))]
     );
 }
+
+fn names(source: &str, translation: &str) -> Vec<DiagnosticName> {
+    compare(source, translation)
+        .into_iter()
+        .map(|(name, ..)| name)
+        .collect()
+}
+
+#[test]
+fn argument_types_must_match() {
+    assert_eq!(
+        compare("é😀 {n} {n}", "{a} {n, number}"),
+        vec![
+            (
+                DiagnosticName::NoUnknownTranslationVariables,
+                None,
+                Some((1, 2)),
+                "Translation introduces argument a".into()
+            ),
+            (
+                DiagnosticName::NoVariableTypeMismatches,
+                Some((8, 9)),
+                Some((5, 6)),
+                "Variable 'n' has a mismatched type between the source and translation".into()
+            ),
+        ]
+    );
+    for (source, translation) in [
+        ("{n}", "{n, number}"),
+        ("{n}", "{n, date}"),
+        ("{n}", "{n, time}"),
+        ("{n}", "{n, plural, other {#}}"),
+        ("{n, number}", "{n, date}"),
+        ("{n, date}", "{n, number}"),
+        ("{n, time}", "{n, number}"),
+        ("{n, plural, other {#}}", "{n, time}"),
+        ("{n} {n, number}", "{n, number}"),
+        ("$[text](n) {n, number}", "$[text](n) {n, date}"),
+    ] {
+        let found = names(source, translation);
+        assert_eq!(
+            found
+                .iter()
+                .filter(|name| **name == DiagnosticName::NoVariableTypeMismatches)
+                .count(),
+            1,
+            "{source} -> {translation}: {found:?}"
+        );
+    }
+}
+
+#[test]
+fn argument_types_may_be_dropped_or_kept_within_a_kind() {
+    for (source, translation) in [
+        ("{n, number}", "{n}"),
+        ("{n, date}", "{n}"),
+        ("{n, plural, one {# item} other {# items}}", "{n}"),
+        ("{n, number}", "{n} {n, date}"),
+        ("{n, date}", "{n, time}"),
+        ("{n, plural, other {#}}", "{n, number}"),
+        ("{n, number}", "{n, selectordinal, other {#}}"),
+        ("$[text](n)", "{n}"),
+        ("[text](n)", "{n}"),
+    ] {
+        assert!(
+            !names(source, translation).contains(&DiagnosticName::NoVariableTypeMismatches),
+            "{source} -> {translation}"
+        );
+    }
+}
+
+#[test]
+fn select_expression_types_are_left_to_select_arms() {
+    for (source, translation) in [
+        ("{n, select, a {A} other {B}}", "{n, number}"),
+        ("{n, number}", "{n, select, a {A} other {B}}"),
+        ("{n, select, 1 {A} other {B}}", "{n, date}"),
+        ("{n}", "{n, select, other {B}}"),
+        (
+            "{n, select, 1 {x} other {y}}",
+            "{n, select, a {x} other {y}}",
+        ),
+        (
+            "{n, select, a {x} other {y}}",
+            "{n, select, 1 {x} other {y}}",
+        ),
+        ("{n, select, other {x}}", "{n, select, a {x} other {y}}"),
+    ] {
+        assert_eq!(
+            names(source, translation)
+                .into_iter()
+                .filter(|name| matches!(
+                    name,
+                    DiagnosticName::NoVariableTypeMismatches | DiagnosticName::NoChangedSelectArms
+                ))
+                .collect::<Vec<_>>(),
+            vec![DiagnosticName::NoChangedSelectArms],
+            "{source} -> {translation}"
+        );
+    }
+}
+
+#[test]
+fn argument_types_next_to_an_unchanged_select_are_compared() {
+    assert_eq!(
+        names(
+            "{g, select, a {x} other {y}} {g}",
+            "{g, select, a {x} other {y}} {g, number}"
+        ),
+        vec![DiagnosticName::NoVariableTypeMismatches]
+    );
+    assert_eq!(
+        compare(
+            "{n, select, 1 {x} other {y}} {n}",
+            "{n, select, 1 {x} other {y}} {n, number}"
+        ),
+        vec![(
+            DiagnosticName::NoVariableTypeMismatches,
+            Some((30, 31)),
+            Some((30, 31)),
+            "Variable 'n' has a mismatched type between the source and translation".into()
+        )]
+    );
+    assert_eq!(
+        names(
+            "{g, select, 1 {x} other {y}} {g, number}",
+            "{g, select, 1 {x} other {y}} {g}"
+        ),
+        vec![]
+    );
+}
+
+#[test]
+fn hook_and_handler_changes_are_left_to_hooks_and_links() {
+    for (source, translation, expected) in [
+        (
+            "$[text](n)",
+            "[text](n)",
+            vec![
+                DiagnosticName::NoDroppedHooksOrLinks,
+                DiagnosticName::NoUnknownHooksOrLinks,
+            ],
+        ),
+        (
+            "[text](n)",
+            "$[text](n)",
+            vec![
+                DiagnosticName::NoDroppedHooksOrLinks,
+                DiagnosticName::NoUnknownHooksOrLinks,
+            ],
+        ),
+        (
+            "{n}",
+            "$[text](n)",
+            vec![DiagnosticName::NoUnknownHooksOrLinks],
+        ),
+        (
+            "{n, number}",
+            "[text](n)",
+            vec![DiagnosticName::NoUnknownHooksOrLinks],
+        ),
+        (
+            "$[text](n)",
+            "{n, date}",
+            vec![DiagnosticName::NoDroppedHooksOrLinks],
+        ),
+        (
+            "$[text](n) {n, number}",
+            "$[text](n)",
+            vec![DiagnosticName::NoVariableTypeMismatches],
+        ),
+    ] {
+        assert_eq!(
+            names(source, translation)
+                .into_iter()
+                .filter(|name| matches!(
+                    name,
+                    DiagnosticName::NoVariableTypeMismatches
+                        | DiagnosticName::NoDroppedHooksOrLinks
+                        | DiagnosticName::NoUnknownHooksOrLinks
+                ))
+                .collect::<Vec<_>>(),
+            expected,
+            "{source} -> {translation}"
+        );
+    }
+}
+
+#[test]
+fn argument_type_changes_are_suspicious() {
+    let diagnostics = compare_message_values(
+        &harness::raw_message("{n}"),
+        &harness::raw_message("{n, number}"),
+    );
+    assert_eq!(diagnostics.len(), 1);
+    assert_eq!(diagnostics[0].category.as_str(), "suspicious");
+    assert!(diagnostics[0].help.is_some());
+}
