@@ -12,23 +12,28 @@ type Kinds = u8;
 const ANY: Kinds = 1 << 0;
 const NUMBER: Kinds = 1 << 1;
 const DATE: Kinds = 1 << 2;
-const HOOK: Kinds = 1 << 3;
-const HANDLER: Kinds = 1 << 4;
-const SELECT: Kinds = 1 << 5;
+const TEXT: Kinds = 1 << 3;
+const HOOK: Kinds = 1 << 4;
+const HANDLER: Kinds = 1 << 5;
+const SELECT: Kinds = 1 << 6;
 
 /// Kinds whose changes `NoChangedSelectArms`, `NoDroppedHooksOrLinks` and `NoUnknownHooksOrLinks`
 /// report.
 const REPORTED_ELSEWHERE: Kinds = HOOK | HANDLER | SELECT;
 
-/// The kind of `kind`. A `select` is its own kind, since `NoChangedSelectArms` compares its values.
-fn kind(kind: &MessageVariableType) -> Kinds {
+/// The kind of `kind`. With `leave_to_other_rules`, a `select` is its own kind, since
+/// `NoChangedSelectArms` compares its values. Otherwise it reads a number when every value it
+/// selects on is numeric, and text when not.
+fn kind(kind: &MessageVariableType, leave_to_other_rules: bool) -> Kinds {
     match kind {
         MessageVariableType::Any => ANY,
         MessageVariableType::Number | MessageVariableType::Plural => NUMBER,
         MessageVariableType::Date | MessageVariableType::Time => DATE,
         MessageVariableType::HookFunction | MessageVariableType::LinkFunction => HOOK,
         MessageVariableType::HandlerFunction => HANDLER,
-        MessageVariableType::Enum { .. } | MessageVariableType::NumericEnum { .. } => SELECT,
+        _ if leave_to_other_rules => SELECT,
+        MessageVariableType::Enum { .. } => TEXT,
+        MessageVariableType::NumericEnum { .. } => NUMBER,
     }
 }
 
@@ -45,6 +50,26 @@ pub(super) fn no_variable_type_mismatches(
     translation: &MessageValue,
     diagnostics: &mut Vec<ComparisonDiagnostic>,
 ) {
+    report_type_mismatches(source, translation, true, diagnostics);
+}
+
+/// `NoVariableTypeMismatches` for comparisons that do not run the select, hook and link rules:
+/// the same as [no_variable_type_mismatches], but also reports variables whose selects, hooks or
+/// click handlers differ.
+pub(super) fn no_variable_type_mismatches_alone(
+    source: &MessageValue,
+    translation: &MessageValue,
+    diagnostics: &mut Vec<ComparisonDiagnostic>,
+) {
+    report_type_mismatches(source, translation, false, diagnostics);
+}
+
+fn report_type_mismatches(
+    source: &MessageValue,
+    translation: &MessageValue,
+    leave_to_other_rules: bool,
+    diagnostics: &mut Vec<ComparisonDiagnostic>,
+) {
     let source_variables = source
         .variables
         .iter()
@@ -55,19 +80,22 @@ pub(super) fn no_variable_type_mismatches(
             continue;
         };
         let kinds = |uses: &[MessageVariableInstance]| {
-            uses.iter()
-                .fold(0, |kinds, instance| kinds | kind(&instance.kind))
+            uses.iter().fold(0, |kinds, instance| {
+                kinds | kind(&instance.kind, leave_to_other_rules)
+            })
         };
         let source_kinds = kinds(source_uses);
         let translation_kinds = kinds(translation_uses);
-        if source_kinds & REPORTED_ELSEWHERE != translation_kinds & REPORTED_ELSEWHERE {
+        if leave_to_other_rules
+            && source_kinds & REPORTED_ELSEWHERE != translation_kinds & REPORTED_ELSEWHERE
+        {
             continue;
         }
         if translation_kinds & ANY != 0 || source_kinds & !translation_kinds == 0 {
             continue;
         }
         let differs = |instance: &&MessageVariableInstance, other_kinds: Kinds| {
-            kind(&instance.kind) & other_kinds == 0
+            kind(&instance.kind, leave_to_other_rules) & other_kinds == 0
         };
         let dropped = source_uses
             .iter()

@@ -55,13 +55,13 @@ fn arguments_are_compared_by_name() {
         compare("Hello {name}", "é😀 {extra}"),
         vec![
             (
-                DiagnosticName::NoDroppedSourceVariables,
+                DiagnosticName::NoMissingSourceVariables,
                 Some((7, 11)),
                 None,
                 "Translation is missing argument name".into()
             ),
             (
-                DiagnosticName::NoUnknownTranslationVariables,
+                DiagnosticName::NoExtraTranslationVariables,
                 None,
                 Some((8, 13)),
                 "Translation introduces argument extra".into()
@@ -75,12 +75,12 @@ fn arguments_are_compared_by_name() {
             .collect::<Vec<_>>(),
         vec![
             (
-                DiagnosticName::NoDroppedSourceVariables,
+                DiagnosticName::NoMissingSourceVariables,
                 Some((1, 6)),
                 "Translation is missing argument first".into()
             ),
             (
-                DiagnosticName::NoDroppedSourceVariables,
+                DiagnosticName::NoMissingSourceVariables,
                 Some((9, 15)),
                 "Translation is missing argument second".into()
             ),
@@ -143,13 +143,13 @@ fn hooks_and_links_must_match() {
         compare("é😀 $[hello](handler)", "é😀 $[bonjour](changed)"),
         vec![
             (
-                DiagnosticName::NoDroppedSourceVariables,
+                DiagnosticName::NoMissingSourceVariables,
                 Some((16, 23)),
                 None,
                 "Translation is missing argument handler".into()
             ),
             (
-                DiagnosticName::NoUnknownTranslationVariables,
+                DiagnosticName::NoExtraTranslationVariables,
                 None,
                 Some((18, 25)),
                 "Translation introduces argument changed".into()
@@ -245,7 +245,7 @@ fn argument_types_must_match() {
         compare("é😀 {n} {n}", "{a} {n, number}"),
         vec![
             (
-                DiagnosticName::NoUnknownTranslationVariables,
+                DiagnosticName::NoExtraTranslationVariables,
                 None,
                 Some((1, 2)),
                 "Translation introduces argument a".into()

@@ -1,8 +1,8 @@
 extern crate core;
 
-use std::collections::HashSet;
+use discord_intl_database_core::{KeySymbol, KeySymbolSet, Message, MessageValue};
 
-use discord_intl_database_core::{KeySymbolSet, Message, MessageVariableType};
+use crate::comparison::compare_variables;
 
 pub use crate::category::DiagnosticCategory;
 pub use crate::comparison::{
@@ -31,49 +31,11 @@ mod macros;
 mod util;
 pub mod validators;
 
-fn variable_name_list(names: &KeySymbolSet) -> String {
-    let names = names.iter().map(|name| name.as_ref()).collect::<Vec<_>>();
-    names.join(", ")
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-enum VariableTypeGroup {
-    Any,
-    Numeric,
-    String,
-    Date,
-    Function,
-    Handler,
-}
-
-fn variable_type_group(kind: &MessageVariableType) -> VariableTypeGroup {
-    match kind {
-        MessageVariableType::Any => VariableTypeGroup::Any,
-        MessageVariableType::Number
-        | MessageVariableType::Plural
-        | MessageVariableType::NumericEnum { .. } => VariableTypeGroup::Numeric,
-        MessageVariableType::Enum { .. } => VariableTypeGroup::String,
-        MessageVariableType::Date | MessageVariableType::Time => VariableTypeGroup::Date,
-        MessageVariableType::HookFunction | MessageVariableType::LinkFunction => {
-            VariableTypeGroup::Function
-        }
-        MessageVariableType::HandlerFunction => VariableTypeGroup::Handler,
-    }
-}
-
-/// Returns true if `translation` is a variable type that is assignable to `source`. If `translation` is
-/// `Any`, then `source` is always considered assignable (i.e., the type is widening).
-/// Otherwise, the types must be equal to be considered assignable.
-fn is_assignable_variable_type(
-    source: &VariableTypeGroup,
-    translation: &VariableTypeGroup,
-) -> bool {
-    *translation == VariableTypeGroup::Any || source == translation
-}
-
 /// Validate the content of a message across all of its translations, returning
 /// a full set of diagnostics with information about each one. Each value is
-/// checked with both [validate_message_value] and [validate_translation_value].
+/// checked with both [validate_message_value] and [validate_translation_value],
+/// and each translation's variables are compared with the source as described
+/// in [validate_message_variables].
 ///
 /// Only normal messages can be validated, since validation implies some source
 /// of truth (a definition) to check against. Undefined messages can still have
@@ -83,37 +45,26 @@ pub fn validate_message(message: &Message) -> Vec<MessageDiagnostic> {
     validate_message_inner(message, true)
 }
 
-/// Compare message variables without rerunning value rules or converting byte spans to UTF-16.
+/// Compare the variables of each translation of `message` with its source using the variable
+/// rules of [compare_message_values], without rerunning value rules or converting byte spans to
+/// UTF-16.
+///
+/// Variable type mismatches are reported for each variable, including variables whose selects,
+/// hooks or click handlers differ, since the select, hook and link rules of
+/// [compare_message_values] do not run here. A `select` with only numeric values reads a number,
+/// and any other `select` reads text. Missing and extra variables are
+/// reported once per translation, listing the variables, and only when the translation shows none
+/// of the variables its source shows, or shows variables when its source shows none. Translations
+/// that leave out or add only some variables are not reported here, since that is often expected:
+/// a language without plural forms may leave out a count that only selects a plural arm in the
+/// source.
 pub fn validate_message_variables(message: &Message) -> Vec<MessageDiagnostic> {
     validate_message_inner(message, false)
 }
 
 fn validate_message_inner(message: &Message, validate_values: bool) -> Vec<MessageDiagnostic> {
-    let has_source = message.source_locale().is_some();
-    let (source_visible_variables, source_variables, source_locale) =
-        if let Some(source) = message.get_source_translation() {
-            (
-                source.variables.visible_variable_names(),
-                Some(&source.variables),
-                // SAFETY: If the source exists, then the locale for it must also exist.
-                Some(message.source_locale().unwrap()),
-            )
-        } else {
-            (Default::default(), None, None)
-        };
-
-    let source_variable_types: Option<Vec<_>> = source_variables.map(|vars| {
-        vars.iter()
-            .map(|(name, instances)| {
-                let groups: HashSet<VariableTypeGroup> = instances
-                    .iter()
-                    .map(|inst| variable_type_group(&inst.kind))
-                    .collect();
-                (name, groups)
-            })
-            .collect()
-    });
-
+    let source_locale = message.source_locale();
+    let source = message.get_source_translation();
     let mut diagnostics = MessageDiagnosticsBuilder::new(message.key());
 
     for (locale, translation) in message.translations() {
@@ -129,92 +80,112 @@ fn validate_message_inner(message: &Message, validate_values: bool) -> Vec<Messa
                 *locale,
             );
         }
-        if source_locale.is_some_and(|source_locale| *locale == source_locale) {
-            continue;
-        }
-
-        let translation_visible_variables = translation.variables.visible_variable_names();
-
-        // If the translation contains visible variables but the source does not, it's likely
-        // unintended (the only time this should reasonably happen is when translations are
-        // out-of-date, which should be fixed automatically once the translations are imported
-        // again). This only applies to "visible" variables because in languages without distinct
-        // plural forms (e.g., Japanese), messages that contain plural expressions in English should
-        // _not_ have the same plural expressions and instead just render the number if necessary.
-        // If the English form does not actually render the variable (i.e., it's invisible), then
-        // the translation can generally omit the variable entirely, since it has no effect on the
-        // rendered content.
-        if has_source
-            && translation_visible_variables.len() > 0
-            && source_visible_variables.is_empty()
-        {
-            diagnostics.add(MessageDiagnostic {
-                key: message.key(),
-                file_position: translation.file_position,
-                locale: locale.clone(),
-                name: DiagnosticName::NoExtraTranslationVariables,
-                category: DiagnosticCategory::Suspicious,
-                description: format!(
-                    "Translation includes visible variables that the source message does not: {variables}",
-                    variables = variable_name_list(&translation_visible_variables)
-                ),
-                help: Some("This is okay, but likely unintentional. Check that the source message is defined as expected.".into()),
-                span: None,
-                fixes: vec![],
-            });
-        }
-
-        if source_visible_variables.len() > 0 && translation_visible_variables.is_empty() {
-            diagnostics.add(MessageDiagnostic {
-                key: message.key(),
-                file_position: translation.file_position,
-                locale: locale.clone(),
-                name: DiagnosticName::NoMissingSourceVariables,
-                category: DiagnosticCategory::Suspicious,
-                description: format!(
-                    "Source message includes visible variables missing in this translation: {variables}",
-                    variables = variable_name_list(&source_visible_variables)
-                ),
-                help: Some("This is okay, but likely unintentional. Check that the source message is defined as expected.".into()),
-                span: None,
-                fixes: vec![],
-            });
-        }
-
-        if let Some(source_var_types) = &source_variable_types {
-            for (name, source_groups) in source_var_types {
-                if let Some(translation_instances) = translation.variables.get(name) {
-                    let translation_groups: HashSet<VariableTypeGroup> = translation_instances
-                        .iter()
-                        .map(|inst| variable_type_group(&inst.kind))
-                        .collect();
-
-                    let all_assignable = source_groups.iter().all(|source_group| {
-                        translation_groups.iter().any(|translation_group| {
-                            is_assignable_variable_type(source_group, translation_group)
-                        })
-                    });
-
-                    if !all_assignable {
-                        diagnostics.add(MessageDiagnostic {
-                            key: message.key(),
-                            file_position: translation.file_position,
-                            locale: locale.clone(),
-                            name: DiagnosticName::NoVariableTypeMismatches,
-                            category: DiagnosticCategory::Suspicious,
-                            description: format!(
-                                "Variable '{variable}' has a mismatched type between the source and translation",
-                                variable = AsRef::<str>::as_ref(name),
-                            ),
-                            help: Some("The variable type in the translation should match the source message. Consider a new string or update translations to match the source.".into()),
-                            span: None,
-                            fixes: vec![],
-                        });
-                    }
-                }
-            }
+        if source_locale.is_some_and(|source_locale| *locale != source_locale) {
+            add_variable_diagnostics(&mut diagnostics, *locale, source, translation);
         }
     }
 
     diagnostics.diagnostics
+}
+
+fn add_variable_diagnostics(
+    diagnostics: &mut MessageDiagnosticsBuilder,
+    locale: KeySymbol,
+    source: Option<&MessageValue>,
+    translation: &MessageValue,
+) {
+    let translation_names = translation.variables.visible_variable_names();
+    let Some(source) = source else {
+        // Without its value, the source is treated as showing no variables.
+        if !translation_names.is_empty() {
+            add_extra_variables(diagnostics, locale, translation, &translation_names);
+        }
+        return;
+    };
+    let source_names = source.variables.visible_variable_names();
+    let mut missing = false;
+    let mut extra = false;
+    let mut mismatches = vec![];
+    for diagnostic in compare_variables(source, translation) {
+        match diagnostic.name {
+            DiagnosticName::NoMissingSourceVariables => missing = true,
+            DiagnosticName::NoExtraTranslationVariables => extra = true,
+            _ => mismatches.push(diagnostic),
+        }
+    }
+    if extra && source_names.is_empty() {
+        add_extra_variables(diagnostics, locale, translation, &translation_names);
+    }
+    if missing && translation_names.is_empty() {
+        add_suspicious(
+            diagnostics,
+            locale,
+            translation,
+            DiagnosticName::NoMissingSourceVariables,
+            format!(
+                "Source message includes visible variables missing in this translation: {}",
+                variable_name_list(&source_names)
+            ),
+            Some(UNEXPECTED_VARIABLES_HELP.into()),
+        );
+    }
+    for diagnostic in mismatches {
+        add_suspicious(
+            diagnostics,
+            locale,
+            translation,
+            diagnostic.name,
+            diagnostic.description,
+            diagnostic.help,
+        );
+    }
+}
+
+const UNEXPECTED_VARIABLES_HELP: &str =
+    "This is okay, but likely unintentional. Check that the source message is defined as expected.";
+
+fn add_extra_variables(
+    diagnostics: &mut MessageDiagnosticsBuilder,
+    locale: KeySymbol,
+    translation: &MessageValue,
+    translation_names: &KeySymbolSet,
+) {
+    add_suspicious(
+        diagnostics,
+        locale,
+        translation,
+        DiagnosticName::NoExtraTranslationVariables,
+        format!(
+            "Translation includes visible variables that the source message does not: {}",
+            variable_name_list(translation_names)
+        ),
+        Some(UNEXPECTED_VARIABLES_HELP.into()),
+    );
+}
+
+fn add_suspicious(
+    diagnostics: &mut MessageDiagnosticsBuilder,
+    locale: KeySymbol,
+    translation: &MessageValue,
+    name: DiagnosticName,
+    description: String,
+    help: Option<String>,
+) {
+    diagnostics.add(MessageDiagnostic {
+        key: diagnostics.key,
+        file_position: translation.file_position,
+        locale,
+        name,
+        category: DiagnosticCategory::Suspicious,
+        description,
+        help,
+        span: None,
+        fixes: vec![],
+    });
+}
+
+fn variable_name_list(names: &KeySymbolSet) -> String {
+    let mut names = names.iter().map(|name| name.as_str()).collect::<Vec<_>>();
+    names.sort_unstable();
+    names.join(", ")
 }

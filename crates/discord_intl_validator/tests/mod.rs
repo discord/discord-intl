@@ -100,3 +100,4 @@ mod locales;
 mod plural_fixes;
 mod rules;
 mod translation;
+mod variables;

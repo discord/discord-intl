@@ -24,10 +24,22 @@ pub struct ComparisonDiagnostic {
 /// A rule that compares a translation with its source message and reports what it finds.
 type ComparisonRule = fn(&MessageValue, &MessageValue, &mut Vec<ComparisonDiagnostic>);
 
-const RULES: &[ComparisonRule] = &[
-    variables::no_dropped_source_variables,
-    variables::no_unknown_translation_variables,
+/// The rules that compare the variables of the two messages.
+const VARIABLE_RULES: &[ComparisonRule] = &[
+    variables::no_missing_source_variables,
+    variables::no_extra_translation_variables,
     variable_types::no_variable_type_mismatches,
+];
+
+/// [VARIABLE_RULES] for comparisons that leave out [OTHER_RULES], where the type rule also has to
+/// report selects, hooks and click handlers that change.
+const VARIABLE_ONLY_RULES: &[ComparisonRule] = &[
+    variables::no_missing_source_variables,
+    variables::no_extra_translation_variables,
+    variable_types::no_variable_type_mismatches_alone,
+];
+
+const OTHER_RULES: &[ComparisonRule] = &[
     styles::no_changed_date_time_styles,
     styles::no_changed_number_styles,
     hooks_and_links::no_dropped_hooks_or_links,
@@ -39,7 +51,10 @@ const RULES: &[ComparisonRule] = &[
 /// and number styles, hooks, links and select or exact alternatives that the translation drops,
 /// changes or adds.
 ///
-/// Diagnostics are returned grouped by rule, in a stable order.
+/// Missing, extra and mistyped variables are classified as suspicious, since a translation can
+/// differ from its source in these ways on purpose or by being out of date. The other findings
+/// are classified as correctness problems. Diagnostics are returned grouped by rule, in a stable
+/// order.
 pub fn compare_message_values(
     source: &MessageValue,
     translation: &MessageValue,
@@ -63,8 +78,30 @@ pub fn compare_message_values_with_budget(
 }
 
 fn compare(source: &MessageValue, translation: &MessageValue) -> Vec<ComparisonDiagnostic> {
+    run(
+        VARIABLE_RULES.iter().chain(OTHER_RULES),
+        source,
+        translation,
+    )
+}
+
+/// Compare only the variables of `translation` and its `source` message, the same way as
+/// [compare_message_values], except that changed selects, hooks and click handlers are reported as
+/// type mismatches.
+pub(crate) fn compare_variables(
+    source: &MessageValue,
+    translation: &MessageValue,
+) -> Vec<ComparisonDiagnostic> {
+    run(VARIABLE_ONLY_RULES.iter(), source, translation)
+}
+
+fn run<'a>(
+    rules: impl Iterator<Item = &'a ComparisonRule>,
+    source: &MessageValue,
+    translation: &MessageValue,
+) -> Vec<ComparisonDiagnostic> {
     let mut diagnostics = vec![];
-    for rule in RULES {
+    for rule in rules {
         // Each rule reads both messages at least once.
         if !crate::budget::charge(1 + source.raw.len() + translation.raw.len()) {
             break;
