@@ -15,6 +15,7 @@ pub use message::source_file::{
 pub use message::value::MessageValue;
 pub use message::variables::{
     collect_message_variables, MessageVariableInstance, MessageVariableType, MessageVariables,
+    VariableName, VariableNameMap, VariableNameSet,
 };
 
 mod database;

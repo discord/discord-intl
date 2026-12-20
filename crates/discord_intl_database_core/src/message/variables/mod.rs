@@ -8,6 +8,9 @@ use discord_intl_markdown_syntax::TextSpan;
 use rustc_hash::FxHashSet;
 use serde::Serialize;
 
+pub use name::{VariableName, VariableNameMap, VariableNameSet};
+
+mod name;
 mod visitor;
 
 #[derive(Clone, Debug, Serialize, Hash, PartialEq, Eq)]
