@@ -1,10 +1,10 @@
-use discord_intl_database_core::{FilePosition, KeySymbol};
+use discord_intl_database_core::{FilePosition, KeySymbol, VariableName};
 use sourcemap::SourceMapBuilder;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
 pub(crate) type AlphabeticSymbolSet = BTreeSet<KeySymbol>;
-pub(crate) type AlphabeticSymbolMap<V> = BTreeMap<KeySymbol, V>;
+pub(crate) type AlphabeticVariableMap<V> = BTreeMap<VariableName, V>;
 
 /// Struct for writing code to an output buffer with some basic utilities to help with writing
 /// documentation comments. This is not a _formatter_, as in it does not process text to decide
@@ -170,6 +170,20 @@ impl TypeDocFormat for &KeySymbol {
     #[inline(always)]
     fn fmt(&self, w: &mut TypeDocWriter) -> WriteResult {
         w.write_str(self.as_ref())?;
+        Ok(())
+    }
+}
+impl TypeDocFormat for VariableName {
+    #[inline(always)]
+    fn fmt(&self, w: &mut TypeDocWriter) -> WriteResult {
+        w.write_str(self.as_str())?;
+        Ok(())
+    }
+}
+impl TypeDocFormat for &VariableName {
+    #[inline(always)]
+    fn fmt(&self, w: &mut TypeDocWriter) -> WriteResult {
+        w.write_str(self.as_str())?;
         Ok(())
     }
 }

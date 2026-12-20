@@ -8,7 +8,7 @@ use thiserror::Error;
 use crate::comment::DocComment;
 use crate::type_def::TypeDef;
 use crate::writer::{
-    source_map_entry, write_doc, AlphabeticSymbolMap, AlphabeticSymbolSet, TypeDocFormat,
+    source_map_entry, write_doc, AlphabeticSymbolSet, AlphabeticVariableMap, TypeDocFormat,
     TypeDocWriter, WriteResult,
 };
 use discord_intl_database_core::{KeySymbol, KeySymbolSet, Message, MessagesDatabase};
@@ -43,7 +43,7 @@ impl<'a> IntlTypesGenerator<'a> {
         &self,
         message: &'b Message,
         known_locales: &KeySymbolSet,
-        spurious_variables: AlphabeticSymbolMap<AlphabeticSymbolSet>,
+        spurious_variables: AlphabeticVariableMap<AlphabeticSymbolSet>,
     ) -> DocComment<'b> {
         let found_locales: KeySymbolSet = message.translations().keys().map(Clone::clone).collect();
         let missing_locales = known_locales.difference(&found_locales).map(Clone::clone);
@@ -67,9 +67,9 @@ impl<'a> IntlTypesGenerator<'a> {
     fn build_spurious_variables(
         &self,
         message: &Message,
-    ) -> AlphabeticSymbolMap<AlphabeticSymbolSet> {
+    ) -> AlphabeticVariableMap<AlphabeticSymbolSet> {
         let Some(source) = message.get_source_translation() else {
-            return AlphabeticSymbolMap::default();
+            return AlphabeticVariableMap::default();
         };
 
         let source_variables = source.variables.keys();
@@ -79,8 +79,8 @@ impl<'a> IntlTypesGenerator<'a> {
         // We only care about _added_ variables, since they affect the type but
         // aren't immediately apparent from the rest of the doc comment (which
         // only shows the source message value).
-        let mut spurious_variables: AlphabeticSymbolMap<AlphabeticSymbolSet> =
-            AlphabeticSymbolMap::default();
+        let mut spurious_variables: AlphabeticVariableMap<AlphabeticSymbolSet> =
+            AlphabeticVariableMap::default();
 
         for (locale_key, translation) in message.translations() {
             if translation == source {
@@ -91,7 +91,7 @@ impl<'a> IntlTypesGenerator<'a> {
                 if !source_variables.contains(variable) {
                     // For some reason, `entry().or_insert().and_modify()` is not available here.
                     spurious_variables
-                        .entry(*variable)
+                        .entry(variable.clone())
                         .and_modify(|set| {
                             set.insert(*locale_key);
                         })

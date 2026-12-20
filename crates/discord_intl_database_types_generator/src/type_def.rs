@@ -1,5 +1,6 @@
 use crate::writer::{
-    write_doc, AlphabeticSymbolMap, AlphabeticSymbolSet, TypeDocFormat, TypeDocWriter, WriteResult,
+    write_doc, AlphabeticSymbolSet, AlphabeticVariableMap, TypeDocFormat, TypeDocWriter,
+    WriteResult,
 };
 use discord_intl_database_core::{
     KeySymbol, MessageVariableInstance, MessageVariableType, MessageVariables,
@@ -27,9 +28,13 @@ impl TypeDocFormat for TypeDef {
     fn fmt(&self, mut w: &mut TypeDocWriter) -> WriteResult {
         write_doc!(w, ["'", &self.name, "': TypedIntlMessageGetter<{"])?;
 
-        let mut sorted_map: AlphabeticSymbolMap<AlphabeticSymbolSet> = AlphabeticSymbolMap::new();
+        let mut sorted_map: AlphabeticVariableMap<AlphabeticSymbolSet> =
+            AlphabeticVariableMap::new();
         for (name, variable) in self.variables.iter() {
-            sorted_map.insert(*name, self.get_total_type_from_variable_instances(variable));
+            sorted_map.insert(
+                name.clone(),
+                self.get_total_type_from_variable_instances(variable),
+            );
         }
 
         let mut is_first = true;

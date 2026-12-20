@@ -1,8 +1,6 @@
 use std::ops::Deref;
 
-use crate::database::symbol::{KeySymbol, KeySymbolMap};
 use crate::message::variables::visitor::MessageVariablesVisitor;
-use crate::{key_symbol, KeySymbolSet};
 use discord_intl_markdown::{AnyDocument, VisitWith};
 use discord_intl_markdown_syntax::TextSpan;
 use rustc_hash::FxHashSet;
@@ -107,13 +105,13 @@ impl MessageVariableInstance {
 #[derive(Clone, Debug, Serialize)]
 #[serde(transparent)]
 pub struct MessageVariables {
-    variables: KeySymbolMap<Vec<MessageVariableInstance>>,
+    variables: VariableNameMap<Vec<MessageVariableInstance>>,
 }
 
 impl MessageVariables {
     pub fn new() -> Self {
         Self {
-            variables: KeySymbolMap::default(),
+            variables: VariableNameMap::default(),
         }
     }
 
@@ -123,7 +121,7 @@ impl MessageVariables {
     /// instances for that name.
     pub fn add_instance(
         &mut self,
-        name: &str,
+        name: impl Into<VariableName>,
         kind: MessageVariableType,
         is_builtin: bool,
         span: Option<TextSpan>,
@@ -134,28 +132,28 @@ impl MessageVariables {
             span,
         };
         self.variables
-            .entry(key_symbol(name))
+            .entry(name.into())
             .or_insert_with(|| vec![])
             .push(instance);
     }
 
     /// Merge the variables from `other` into self by copying them over.
     pub fn merge(&mut self, other: &Self) {
-        for (symbol, instances) in other.iter() {
+        for (name, instances) in other.iter() {
             self.variables
-                .entry(*symbol)
+                .entry(name.clone())
                 .and_modify(|existing| existing.extend(instances.clone()))
                 .or_insert(instances.clone());
         }
     }
 
     /// Returns a HashSet of the names of all variables in this message.
-    pub fn keys(&self) -> FxHashSet<&KeySymbol> {
-        self.variables.keys().collect::<FxHashSet<&KeySymbol>>()
+    pub fn keys(&self) -> FxHashSet<&VariableName> {
+        self.variables.keys().collect::<FxHashSet<&VariableName>>()
     }
 
     /// Returns true if this variable set contains the given variable name
-    pub fn has_key(&self, name: &KeySymbol) -> bool {
+    pub fn has_key(&self, name: &str) -> bool {
         self.variables.contains_key(name)
     }
 
@@ -164,13 +162,13 @@ impl MessageVariables {
         self.variables.len()
     }
 
-    pub fn get(&self, key: &KeySymbol) -> Option<&Vec<MessageVariableInstance>> {
-        self.variables.get(key)
+    pub fn get(&self, name: &str) -> Option<&Vec<MessageVariableInstance>> {
+        self.variables.get(name)
     }
 
     /// Return only the variables of this set that are "visible" when the
     /// message is rendered.
-    pub fn visible_variable_names(&self) -> KeySymbolSet {
+    pub fn visible_variable_names(&self) -> VariableNameSet {
         self.variables
             .iter()
             .filter(|(_, instances)| instances.iter().any(|instance| instance.is_visible()))
@@ -180,7 +178,7 @@ impl MessageVariables {
 }
 
 impl Deref for MessageVariables {
-    type Target = KeySymbolMap<Vec<MessageVariableInstance>>;
+    type Target = VariableNameMap<Vec<MessageVariableInstance>>;
 
     fn deref(&self) -> &Self::Target {
         &self.variables
@@ -265,8 +263,8 @@ mod tests {
             FilePosition::fake_default(),
             Default::default(),
         );
-        assert!(value.variables.has_key(&crate::key_symbol("url")));
-        assert!(value.variables.has_key(&crate::key_symbol("onClick")));
+        assert!(value.variables.has_key("url"));
+        assert!(value.variables.has_key("onClick"));
     }
 
     #[test]

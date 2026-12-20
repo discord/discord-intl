@@ -1,5 +1,6 @@
 use crate::writer::{
-    write_doc, AlphabeticSymbolMap, AlphabeticSymbolSet, TypeDocFormat, TypeDocWriter, WriteResult,
+    write_doc, AlphabeticSymbolSet, AlphabeticVariableMap, TypeDocFormat, TypeDocWriter,
+    WriteResult,
 };
 
 pub struct DocComment<'a> {
@@ -18,7 +19,7 @@ pub struct DocComment<'a> {
     /// When translations of a message contain variables different from those defined in the source
     /// message, this map contains the name of the variable mapped to the locales where it is
     /// defined.
-    pub(super) spurious_variables: AlphabeticSymbolMap<AlphabeticSymbolSet>,
+    pub(super) spurious_variables: AlphabeticVariableMap<AlphabeticSymbolSet>,
 }
 
 impl TypeDocFormat for DocComment<'_> {

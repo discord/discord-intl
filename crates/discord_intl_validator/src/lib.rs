@@ -1,6 +1,6 @@
 extern crate core;
 
-use discord_intl_database_core::{KeySymbol, KeySymbolSet, Message, MessageValue};
+use discord_intl_database_core::{KeySymbol, Message, MessageValue, VariableNameSet};
 
 use crate::comparison::compare_variables;
 
@@ -148,7 +148,7 @@ fn add_extra_variables(
     diagnostics: &mut MessageDiagnosticsBuilder,
     locale: KeySymbol,
     translation: &MessageValue,
-    translation_names: &KeySymbolSet,
+    translation_names: &VariableNameSet,
 ) {
     add_suspicious(
         diagnostics,
@@ -184,7 +184,7 @@ fn add_suspicious(
     });
 }
 
-fn variable_name_list(names: &KeySymbolSet) -> String {
+fn variable_name_list(names: &VariableNameSet) -> String {
     let mut names = names.iter().map(|name| name.as_str()).collect::<Vec<_>>();
     names.sort_unstable();
     names.join(", ")

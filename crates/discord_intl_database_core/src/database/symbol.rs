@@ -1,6 +1,9 @@
 //! Small module for creating and working with Symbols (aka Atoms), which are
 //! internal handles to commonly-shared values like message keys, file names
 //! locale ids, or anything else that needs to be shared.
+//!
+//! Symbols are never freed, so variable names, which come from message content, are
+//! [VariableName](crate::VariableName)s instead.
 use ustr::{existing_ustr, ustr, Ustr, UstrMap, UstrSet};
 
 /// A symbol representing a message key, file name, or any other frequently-
