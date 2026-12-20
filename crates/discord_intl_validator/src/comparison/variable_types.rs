@@ -70,13 +70,9 @@ fn report_type_mismatches(
     leave_to_other_rules: bool,
     diagnostics: &mut Vec<ComparisonDiagnostic>,
 ) {
-    let source_variables = source
-        .variables
-        .iter()
-        .map(|(name, uses)| (name.as_str(), (name, uses)))
-        .collect::<BTreeMap<_, _>>();
-    for (name, (symbol, source_uses)) in source_variables {
-        let Some(translation_uses) = translation.variables.get(symbol) else {
+    let source_variables = source.variables.iter().collect::<BTreeMap<_, _>>();
+    for (name, source_uses) in source_variables {
+        let Some(translation_uses) = translation.variables.get(name) else {
             continue;
         };
         let kinds = |uses: &[MessageVariableInstance]| {

@@ -1,7 +1,7 @@
 use super::ComparisonDiagnostic;
 use crate::diagnostic::{DiagnosticName, TextRange};
 use crate::DiagnosticCategory;
-use discord_intl_database_core::{key_symbol, MessageValue};
+use discord_intl_database_core::MessageValue;
 use std::collections::BTreeSet;
 
 /// `NoMissingSourceVariables`: reports each visible variable of the source that the translation
@@ -75,7 +75,7 @@ fn visible_names(value: &MessageValue) -> BTreeSet<String> {
 fn variable_span(value: &MessageValue, name: &str) -> TextRange {
     value
         .variables
-        .get(&key_symbol(name))
+        .get(name)
         .and_then(|instances| instances.iter().find_map(|instance| instance.span.clone()))
         .filter(|range| value.raw.get(range.clone()).is_some())
         .map_or((0, 0), |range| (range.start, range.end))
