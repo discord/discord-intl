@@ -87,15 +87,14 @@ pub fn process_all_messages_files(
         files,
         |descriptor| {
             let MessagesFileDescriptor { file_path, locale } = descriptor;
-            let content = std::fs::read_to_string(&file_path).expect(&format!(
-                "Failed to read messages file at {}",
-                file_path.display()
-            ));
-            let file_path = file_key_symbol(&file_path.to_string_lossy());
-            let data = SourceFileInsertionData::new(file_path, locale);
+            let file_key = file_key_symbol(&file_path.to_string_lossy());
+            let data = SourceFileInsertionData::new(file_key, locale);
+            let Ok(content) = std::fs::read_to_string(&file_path) else {
+                return (data, None, None);
+            };
 
-            let (definitions, translations) = if is_message_definitions_file(&file_path) {
-                match crate::sources::extract_definitions_from_file(file_path, &content) {
+            let (definitions, translations) = if is_message_definitions_file(&file_key) {
+                match crate::sources::extract_definitions_from_file(file_key, &content) {
                     Ok((meta, definitions)) => (
                         Some((meta, definitions.collect::<Vec<RawMessageDefinition>>())),
                         None,
@@ -104,7 +103,7 @@ pub fn process_all_messages_files(
                 }
             } else {
                 let translations =
-                    crate::sources::extract_translations_from_file(file_path, &content)
+                    crate::sources::extract_translations_from_file(file_key, &content)
                         .map(|translations| translations.collect::<Vec<RawMessageTranslation>>());
                 (None, Some(translations))
             };
