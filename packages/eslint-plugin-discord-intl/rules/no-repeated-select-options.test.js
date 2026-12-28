@@ -37,6 +37,17 @@ ruleTester.run('no-repeated-select-options', NoRepeatedSelectOptions, {
       code: defineMessages(`{ A: '{n, selectordinal, one {#st} one {#} other {#th}}' }`),
       errors: 1,
     },
+    {
+      name: 'defineMessages is not the first import',
+      filename: 'en-US.messages.js',
+      code: `
+        import { LINK } from './constants';
+        import { defineMessages } from '@discord/intl';
+
+        export default defineMessages({ A: '{kind, select, a {A} a {B} other {C}}' });
+      `,
+      errors: [{ message: 'Duplicate selector a' }],
+    },
   ],
 });
 

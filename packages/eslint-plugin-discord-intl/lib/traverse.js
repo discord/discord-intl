@@ -154,8 +154,8 @@ function traverseMessageDefinitions(context, callback) {
       // the `defineMessages` function that was directly imported from `@discord/intl`.
       const importingDefinitionSource = source
         .getScope(path)
-        .variables[0].defs.find((definition) => definition.type === 'ImportBinding')?.parent
-        .source.value;
+        .variables.find((variable) => variable.name === 'defineMessages')
+        ?.defs.find((definition) => definition.type === 'ImportBinding')?.parent.source.value;
       if (importingDefinitionSource !== '@discord/intl') return;
 
       const definitionsObject = path.arguments[0];
