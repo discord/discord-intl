@@ -15,7 +15,11 @@ export type StringFunctionTypes = FunctionTypes<string>;
 export class StringBuilder extends FormatBuilder<string> {
   result: string = '';
 
-  pushRichTextTag(_tag: RichTextTagNames, children: string[], _control: string[]) {
+  pushRichTextTag(tag: RichTextTagNames, children: string[], _control: string[]) {
+    if (tag === '$br') {
+      this.result += '\n';
+      return;
+    }
     // Plain string formatting ignores rich text tags and just takes the
     // visible content from the children. This means the control element is not
     // important for string rendering, so the result is always just the

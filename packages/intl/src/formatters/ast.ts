@@ -25,6 +25,7 @@ export enum RichTextNodeType {
   Code = 'inlineCode',
   Link = 'link',
   Paragraph = 'paragraph',
+  LineBreak = 'br',
 }
 
 interface RichTextNodeBase<ContentType> {
@@ -49,6 +50,9 @@ interface RichTextCodeNode extends RichTextNodeBase<RichTextNode[]> {
 interface RichTextParagraphNode extends RichTextNodeBase<RichTextNode[]> {
   type: RichTextNodeType.Paragraph;
 }
+interface RichTextLineBreakNode extends RichTextNodeBase<RichTextNode[]> {
+  type: RichTextNodeType.LineBreak;
+}
 interface RichTextLinkNode extends RichTextNodeBase<RichTextNode[]> {
   type: RichTextNodeType.Link;
   target: object;
@@ -61,6 +65,7 @@ export type RichTextNode =
   | RichTextStrikethroughNode
   | RichTextCodeNode
   | RichTextParagraphNode
+  | RichTextLineBreakNode
   | RichTextLinkNode;
 
 const AST_RICH_TEXT_ELEMENTS: RichTextFormattingMap<AstFunctionTypes['hook']> = {
@@ -74,6 +79,7 @@ const AST_RICH_TEXT_ELEMENTS: RichTextFormattingMap<AstFunctionTypes['hook']> = 
     content,
   }),
   $p: (content) => ({ type: RichTextNodeType.Paragraph, content }),
+  $br: (content) => ({ type: RichTextNodeType.LineBreak, content }),
 };
 
 class AstBuilder extends FormatBuilder<RichTextNode> {

@@ -25,6 +25,7 @@ const MARKDOWN_RICH_TEXT_ELEMENTS: RichTextFormattingMap<MarkdownFunctionTypes['
   $code: (content) => '`' + content.join('') + '`',
   $link: (content, _, [target]) => '[' + content.join('') + '](' + target + ')',
   $p: (content) => content.join('') + '\n\n',
+  $br: () => '\\\n',
 };
 
 class MarkdownBuilder extends StringBuilder {

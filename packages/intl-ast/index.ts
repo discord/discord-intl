@@ -183,7 +183,8 @@ function hydrateSingle(keyless: string | Array<any>): FullFormatJsNode {
     case FormatJsNodeType.Pound:
       return FORMAT_JS_POUND;
     case FormatJsNodeType.Tag: {
-      const [type, value, children, control] = keyless;
+      // Empty tags, like `$br`, are compiled without any children.
+      const [type, value, children = [], control] = keyless;
       hydrateArray(children);
       if (control != null) {
         hydrateArray(control);
@@ -281,8 +282,9 @@ export function compressFormatJsToAst(
       return [
         node.type,
         node.value,
-        compressFormatJsToAst(node.children),
-        compressFormatJsToAst(node.control),
+        compressFormatJsToAst(node.children ?? []),
+        // Only links have a control.
+        node.control != null ? compressFormatJsToAst(node.control) : undefined,
       ];
   }
 }

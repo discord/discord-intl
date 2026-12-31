@@ -202,7 +202,8 @@ export function bindFormatValuesWithBuilder<
       }
 
       case FormatJsNodeType.Tag: {
-        const children = node[AstNodeIndices.Children];
+        // Empty tags, like `$br`, are compiled without any children.
+        const children = node[AstNodeIndices.Children] ?? [];
         const control = node[AstNodeIndices.Control];
         const appliedChildren = bindFormatValues({
           Builder: builder.constructor as FormatBuilderConstructor<T>,

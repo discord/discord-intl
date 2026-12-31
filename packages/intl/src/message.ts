@@ -133,10 +133,13 @@ function serializeAstTag(node: TagNode, result: { value: string }) {
       }
       result.value += ')';
       break;
+    case '$br':
+      result.value += '\\\n';
+      break;
     default:
       // Any other tag name is a hook, which just adds the `$[` on a link tag.
       result.value += '$[';
-      serializeAst(node[AstNodeIndices.Children], result);
+      serializeAst(node[AstNodeIndices.Children] ?? [], result);
       result.value += '](' + node[AstNodeIndices.Value] + ')';
       break;
   }

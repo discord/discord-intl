@@ -270,6 +270,11 @@ export interface RichTextFormattingMap<T = any> {
   $link: T;
   $code: T;
   $del: T;
+  /**
+   * A hard line break. This is optional for compatibility with existing maps, which will use the
+   * default element of the formatter instead.
+   */
+  $br?: T;
 }
 
 export type RichTextTagNames = keyof RichTextFormattingMap;
