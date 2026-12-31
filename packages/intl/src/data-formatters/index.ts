@@ -64,7 +64,7 @@ export function makeDataFormatters<const FormatConfig extends FormatConfigType>(
     },
 
     formatDuration(value, style) {
-      const options = resolveFormatConfigOptions(formatConfig.time, style);
+      const options = resolveFormatConfigOptions(formatConfig.duration, style);
       return dataFormatterCache
         .getDurationFormatter(locales, optionsWithLocaleMatcher(options))
         .format(value);
