@@ -365,6 +365,7 @@ impl Visit for Compiler {
     fn visit_icu_plural(&mut self, plural: &IcuPlural) {
         self.with_context(|context| context.trailing_trivia_allowed = true);
         let options = self.collect_icu_options(&plural.arms());
+        self.pop_context();
         self.children.push(
             SelectableNode {
                 kind: SelectableKind::Plural,
@@ -380,6 +381,7 @@ impl Visit for Compiler {
     fn visit_icu_select_ordinal(&mut self, select_ordinal: &IcuSelectOrdinal) {
         self.with_context(|context| context.trailing_trivia_allowed = true);
         let options = self.collect_icu_options(&select_ordinal.arms());
+        self.pop_context();
         self.children.push(
             SelectableNode {
                 kind: SelectableKind::SelectOrdinal,
@@ -395,6 +397,7 @@ impl Visit for Compiler {
     fn visit_icu_select(&mut self, select: &IcuSelect) {
         self.with_context(|context| context.trailing_trivia_allowed = true);
         let options = self.collect_icu_options(&select.arms());
+        self.pop_context();
         self.children.push(
             SelectableNode {
                 kind: SelectableKind::Select,
