@@ -115,6 +115,27 @@ mod icu {
         harness::assert_ast(expected, &harness::parse_and_compile(input, false));
     }
     #[test]
+    fn trailing_whitespace_after_selectable() {
+        // Whitespace is significant inside of the arms, but not at the end of the message.
+        for (input, expected) in [
+            ("{count} left  ", r#"[[1,"count"]," left"]"#),
+            (
+                "{count, plural, other {# }} left  ",
+                r#"[[6,"count",{"other":[[7]," "]},0,"cardinal"]," left"]"#,
+            ),
+            (
+                "{count, selectordinal, other {# }} left  ",
+                r#"[[6,"count",{"other":[[7]," "]},0,"ordinal"]," left"]"#,
+            ),
+            (
+                "{color, select, other {fluffy }} left  ",
+                r#"[[5,"color",{"other":["fluffy "]}]," left"]"#,
+            ),
+        ] {
+            harness::assert_ast(expected, &harness::parse_and_compile(input, false));
+        }
+    }
+    #[test]
     fn keyword_as_name() {
         let input = "{time, number}";
         let expected = r#"[[2,"time"]]"#;
