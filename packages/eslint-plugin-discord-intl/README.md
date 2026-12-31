@@ -27,6 +27,18 @@ module.exports = {
 };
 ```
 
+## Message definition exports
+
+The recommended configuration enables `require-direct-define-messages`. Definition files must
+default-export a direct call to a named import of `defineMessages` from `@discord/intl`, with a
+literal object argument. Namespace calls and CommonJS `require(...).defineMessages(...)` are not
+recognized by the static extractor. Use the direct form instead:
+
+```javascript
+import { defineMessages } from '@discord/intl';
+export default defineMessages({ GREETING: 'Hello' });
+```
+
 ## Message metadata
 
 The recommended configuration enables `no-template-metadata` for definition files. Use plain
