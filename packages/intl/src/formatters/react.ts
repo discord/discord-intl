@@ -33,6 +33,7 @@ export const DEFAULT_REACT_RICH_TEXT_ELEMENTS: RichTextFormattingMap<ReactFuncti
   $code: (content, key) => h('code', { key }, content),
   $link: (content, key, [href]) => h('a', { href, key }, content),
   $p: (content, key) => h('p', { key }, content),
+  $br: (_, key) => h('br', { key }),
 };
 
 export type ReactBuilder = {
@@ -58,8 +59,9 @@ function createReactBuilder(
       children: React.ReactNode[],
       control: React.ReactNode[],
     ) {
+      const element = richTextElements[tag] ?? DEFAULT_REACT_RICH_TEXT_ELEMENTS[tag];
       this.result.push(
-        richTextElements[tag](
+        element(
           children,
           `${this.context.keyPrefix}.tag-${this._nodeKey++}`,
           control,
