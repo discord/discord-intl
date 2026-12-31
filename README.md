@@ -67,6 +67,19 @@ export default defineMessages({
 });
 ```
 
+## Message definition syntax
+
+Message files are statically extracted and compiled before the bundler processes ordinary JavaScript.
+`defineMessages` is a marker, not a runtime function. Import it by name from `@discord/intl` before
+the default export and call it directly with an inline object. A named import alias is also
+supported, but member calls such as `intl.defineMessages({...})` (namespace imports) or
+`require('@discord/intl').defineMessages({...})` are not recognized by the extractor.
+
+The recommended ESLint configuration includes `require-direct-define-messages` to flag unsupported
+default exports in message definition files. When configuring webpack or Rspack, exclude
+`*.messages.js` from ordinary JS transpilation or use mutually exclusive rules so the intl loader
+receives the original source, not code already rewritten into CommonJS.
+
 ## Development
 
 This assumes you have Rust installed and matching the `rust-toolchain.toml` in this repo.

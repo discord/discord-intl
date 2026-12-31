@@ -24,6 +24,7 @@ module.exports = {
     'no-opaque-messages-objects': require('./rules/no-opaque-messages-objects'),
     'no-invalid-meta': require('./rules/no-invalid-meta'),
     'no-template-metadata': require('./rules/no-template-metadata'),
+    'require-direct-define-messages': require('./rules/require-direct-define-messages'),
   },
   configs: {
     recommended: {
@@ -56,6 +57,7 @@ module.exports = {
         '@discord/discord-intl/no-opaque-messages-objects': 'error',
         // '@discord/discord-intl/no-invalid-meta': 'error',
         '@discord/discord-intl/no-template-metadata': 'error',
+        '@discord/discord-intl/require-direct-define-messages': 'error',
       },
     },
   },
