@@ -75,13 +75,6 @@ export class MessageLoader {
    */
   fallbackMessage: InternalIntlMessage;
 
-  /**
-   * When `fallbackLoader` is set, this value will be set on the fallback
-   * loader to reference this loader. Setting this ensures that loaders won't
-   * ever form an infinite circular chain.
-   */
-  _parentLoader?: MessageLoader;
-
   ///
   // Debug mode values
   ///
@@ -162,17 +155,18 @@ export class MessageLoader {
    * be retrieved from the fallback loader rather than this instance.
    */
   fallbackWith(fallback: MessageLoader) {
-    let parent: MessageLoader = this;
-    while (parent != null) {
-      parent = parent._parentLoader;
-      if (parent === this) {
+    // Lookups follow `fallbackLoader` from one loader to the next, so if this loader is already
+    // reachable from the new fallback, then connecting them would create a cycle.
+    let next: MessageLoader | undefined = fallback;
+    while (next != null) {
+      if (next === this) {
         throw new Error(
           'Setting `fallbackWith` on MessageLoader created a circular chain that would never resolve',
         );
       }
+      next = next.fallbackLoader;
     }
     this.fallbackLoader = fallback;
-    fallback._parentLoader = this;
   }
 
   get(key: string, locale: LocaleId): InternalIntlMessage {
