@@ -279,7 +279,14 @@ export class MessageLoader {
     const current = this.localeImportMap[locale]();
     const isAlreadyInitialized = this._localeLoadingPromises[locale]?.initialized ?? false;
     this._localeLoadingPromises[locale] = { initialized: isAlreadyInitialized, current };
-    this.messages[locale] = (await current).default;
+    try {
+      this.messages[locale] = (await current).default;
+    } catch (error) {
+      // Forget about the failed request. Otherwise, the locale would be considered "loading" forever
+      // and every later request for it would get this same rejected Promise instead of trying again.
+      delete this._localeLoadingPromises[locale];
+      throw error;
+    }
     this._localeLoadingPromises[locale] = { initialized: true, current: undefined };
     this.emitChange();
   }
