@@ -30,6 +30,7 @@ pub enum DiagnosticName {
     NoDroppedHooksOrLinks,
     NoUnknownHooksOrLinks,
     NoChangedSelectArms,
+    NoStraightQuotes,
 }
 
 impl Display for DiagnosticName {
@@ -65,6 +66,7 @@ impl DiagnosticName {
             DiagnosticName::NoDroppedHooksOrLinks => "NoDroppedHooksOrLinks",
             DiagnosticName::NoUnknownHooksOrLinks => "NoUnknownHooksOrLinks",
             DiagnosticName::NoChangedSelectArms => "NoChangedSelectArms",
+            DiagnosticName::NoStraightQuotes => "NoStraightQuotes",
         }
     }
 }
