@@ -38,6 +38,7 @@ pub fn validate_message_value(message: &MessageValue, locale: KeySymbol) -> Vec<
     run_validator!(NoUnicodeVariableNames, locale, message, diagnostics);
     run_validator!(NoUnnecessaryPlural, locale, message, diagnostics);
     run_validator!(NoUnsafeVariableSyntax, locale, message, diagnostics);
+    run_validator!(NoStraightQuotes, locale, message, diagnostics);
 
     diagnostics
 }

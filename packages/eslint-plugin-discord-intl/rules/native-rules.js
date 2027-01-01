@@ -130,6 +130,16 @@ const NoUnnecessaryPlural = createNativeRule({
     },
   },
 });
+const NoStraightQuotes = createNativeRule({
+  diagnosticName: 'NoStraightQuotes',
+  meta: {
+    type: 'suggestion',
+    docs: {
+      description: 'Prefer typographic quotation marks in translated text',
+      category: 'Best Practices',
+    },
+  },
+});
 const NoUnsafeVariableSyntax = createNativeRule({
   diagnosticName: 'NoUnsafeVariableSyntax',
   meta: {
@@ -229,6 +239,7 @@ module.exports = {
   NoUnicodeVariableNames,
   NoUnnecessaryPlural,
   NoUnsafeVariableSyntax,
+  NoStraightQuotes,
   NoVariableTypeMismatches,
   NoUnescapedIcuBraces,
   NoMissingSelectOrdinalOther,

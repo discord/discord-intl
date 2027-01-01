@@ -7,6 +7,7 @@ mod no_non_canonical_exact_selectors;
 mod no_non_exhaustive_plurals;
 mod no_repeated_plural_names;
 mod no_repeated_select_options;
+mod no_straight_quotes;
 mod no_trimmable_whitespace;
 mod no_unescaped_icu_braces;
 mod no_unknown_ordinal_locale;
